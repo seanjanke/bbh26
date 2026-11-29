@@ -62,7 +62,7 @@ export function Start({ onSubmit, onExample }: Props) {
               onClick={open}
               {...drop}
               className={`group mt-12 flex w-full flex-col items-center rounded-[28px] border-2 border-dashed px-6 py-12 transition-colors duration-200 ${
-                dragging ? 'border-ink bg-white/30' : 'border-white/80 bg-white/20 hover:border-white hover:bg-white/25'
+                dragging ? 'border-ink bg-white/50' : 'border-white/80 bg-white/40 hover:border-white hover:bg-white/45'
               }`}
             >
               <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-accent"><UploadIcon /></span>
