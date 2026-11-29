@@ -57,7 +57,13 @@ export function HomeV6({ onSubmit, onExample }: HomeProps) {
 function LineArt() {
   const host = useRef<HTMLDivElement>(null)
   const [svg, setSvg] = useState<string | null>(null)
-  useEffect(() => { fetch('/example/redraw.svg').then((r) => r.text()).then(setSvg).catch(() => {}) }, [])
+  useEffect(() => {
+    // Revalidate: during a deploy the old server can answer with the page instead, and that must not stick.
+    fetch('/example/redraw.svg', { cache: 'no-cache' })
+      .then((r) => (r.headers.get('content-type')?.includes('svg') ? r.text() : null))
+      .then(setSvg)
+      .catch(() => {})
+  }, [])
   useSvg(host, svg)
   useLayoutEffect(() => {
     host.current?.querySelectorAll('path').forEach((p, i) => {
