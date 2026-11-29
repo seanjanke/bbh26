@@ -8,10 +8,11 @@ import { HomeV3 } from './components/homes/V3'
 import { HomeV4 } from './components/homes/V4'
 import { HomeV5 } from './components/homes/V5'
 import { HomeV6 } from './components/homes/V6'
+import { HomeV7 } from './components/homes/V7'
 import { Start } from './components/Start'
 
-/** Homepage styles on trial, one per path: /v1 to /v6. The root keeps the current one. */
-const HOMES = { '/v1': HomeV1, '/v2': HomeV2, '/v3': HomeV3, '/v4': HomeV4, '/v5': HomeV5, '/v6': HomeV6 } as Record<string, typeof Start>
+/** Homepage styles on trial, one per path: /v1 to /v7. The root keeps the current one. */
+const HOMES = { '/v1': HomeV1, '/v2': HomeV2, '/v3': HomeV3, '/v4': HomeV4, '/v5': HomeV5, '/v6': HomeV6, '/v7': HomeV7 } as Record<string, typeof Start>
 import { compare, explain, nb, redraw, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useAnatomy } from './lib/anatomy'
 import { useNarrator, type NarratorState } from './lib/narrator'
