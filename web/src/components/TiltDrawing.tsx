@@ -91,7 +91,7 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
 
   return (
     <div
-      className={`relative size-full overflow-hidden bg-plate select-none ${className}`}
+      className={`relative size-full select-none ${className}`}
       style={{ perspective: PERSPECTIVE }}
       onPointerMove={onMove}
       onPointerLeave={onLeave}

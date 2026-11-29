@@ -117,6 +117,8 @@ export default function App() {
             onEarlier={(f) => compareWith(current.id, current.image, f)}
             anatomy={anatomy}
             findings={explanation?.findings ?? null}
+            redraw={drawing}
+            changes={comparison}
             redrawError={drawingError}
             onRetry={() => setAttempt((a) => a + 1)}
           />
@@ -131,9 +133,7 @@ export default function App() {
             ratio={ratio}
             imageUrl={current.imageUrl}
             redraw={drawing}
-            anatomy={anatomy}
             findings={findings}
-            changes={comparison}
             error={drawingError}
             onRetry={() => setAttempt((a) => a + 1)}
           />

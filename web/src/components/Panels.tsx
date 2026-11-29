@@ -8,8 +8,9 @@ import { TiltDrawing } from './TiltDrawing'
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
 
 /** A film-shaped frame. All panels share the current X-Ray's proportions, so the three line up. */
-function Frame({ ratio, children, className = '' }: { ratio: number; children: ReactNode; className?: string }) {
-  return <div className={`relative overflow-hidden rounded-2xl bg-stage select-none ${className}`} style={{ aspectRatio: ratio }}>{children}</div>
+function Frame({ ratio, children, bare = false }: { ratio: number; children: ReactNode; bare?: boolean }) {
+  // Bare: no film behind it, for F13's drawing floating on the page.
+  return <div className={`relative select-none ${bare ? '' : 'overflow-hidden rounded-2xl bg-stage'}`} style={{ aspectRatio: ratio }}>{children}</div>
 }
 
 function Caption({ title }: { title: string }) {
@@ -29,14 +30,19 @@ interface ThreeUpProps {
   onEarlier: (file: File) => void
   anatomy: Anatomy | null
   findings: Finding[] | null
+  redraw: Redraw | null
+  changes: Comparison | null
   redrawError: string | null
   onRetry: () => void
 }
 
-/** Before, after, and the finding on today's X-Ray. */
-export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, onEarlier, anatomy, findings, redrawError, onRetry }: ThreeUpProps) {
+/** Before, after, and what changed between them (or, without an earlier X-Ray, the finding on today's). */
+export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, onEarlier, anatomy, findings, redraw, changes, redrawError, onRetry }: ThreeUpProps) {
   const finding = findings?.find((f) => f.side !== 'none')
   const area = anatomy && finding ? anatomy.finding : null
+  // Draw a direction only where it measured as a real change in a lung; specks at the edges are exposure or breathing.
+  const changed = anatomy?.changed ?? []
+  const shown = changed.length ? [...new Set(changed.map((c) => c.direction))] : []
 
   return (
     <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-8 sm:overflow-visible sm:px-0 sm:pb-0">
@@ -59,8 +65,17 @@ export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, 
 
       <figure className="w-[78%] shrink-0 snap-center sm:w-auto">
         <Frame ratio={ratio}>
-          <Film src={imageUrl} alt="Your X-Ray with the finding marked" />
-          {area && anatomy && <Reveal><FindingOverlay viewBox={anatomy.viewBox} paths={area} /></Reveal>}
+          {changes ? (
+            <>
+              <Film src={redraw?.image ?? imageUrl} alt="Your X-Ray with the changes marked" />
+              {anatomy && <Reveal><ChangesOverlay viewBox={anatomy.viewBox} lungs={anatomy.lungs} changes={changes} shown={shown} /></Reveal>}
+            </>
+          ) : (
+            <>
+              <Film src={imageUrl} alt="Your X-Ray with the finding marked" />
+              {area && anatomy && <Reveal><FindingOverlay viewBox={anatomy.viewBox} paths={area} /></Reveal>}
+            </>
+          )}
           {!anatomy && !redrawError && <Scanning label="F13 is mapping your X-Ray" />}
           {redrawError && <Failed onRetry={onRetry} />}
         </Frame>
@@ -126,61 +141,28 @@ function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; o
   )
 }
 
-type View = 'drawing' | 'changes'
-
 interface BigPanelProps {
   ratio: number
   imageUrl: string
   redraw: Redraw | null
-  anatomy: Anatomy | null
   findings: Finding[]
-  changes: Comparison | null
   error: string | null
   onRetry: () => void
 }
 
-/** One large image: F13's drawing of this chest, or what changed since the earlier X-Ray. */
-export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, error, onRetry }: BigPanelProps) {
-  const [chosen, setChosen] = useState<View>('drawing')
-  const view: View = changes ? chosen : 'drawing'
-
-  // Draw a direction only where it measured as a real change in a lung; specks at the edges are exposure or breathing.
-  const changed = anatomy?.changed ?? []
-  const shown = changed.length ? [...new Set(changed.map((c) => c.direction))] : []
-
+/** One large image: F13's drawing of this chest, in layers that tilt with the pointer. */
+export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: BigPanelProps) {
   return (
-    <div>
-      {changes && (
-        <div className="mb-5 flex justify-center">
-          <div className="inline-flex rounded-full border border-line bg-card p-1 text-sm font-medium" role="tablist">
-            {(['drawing', 'changes'] as const).map((v) => (
-              <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setChosen(v)}
-                className={`rounded-full px-5 py-1.5 transition-colors ${view === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}>
-                {v === 'drawing' ? 'Drawing' : 'Changes'}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* A little wider than one of the three images above. */}
-      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.5625)]">
-        <Frame ratio={ratio}>
-          {view === 'drawing' ? (
-            redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
-              <>
-                <Film src={imageUrl} alt="Your X-Ray" />
-                {error ? <Failed onRetry={onRetry} /> : <Scanning label="F13 is redrawing your X-Ray" />}
-              </>
-            )
-          ) : (
-            <>
-              <Film src={redraw?.image ?? imageUrl} alt="Your X-Ray with the changes marked" />
-              {anatomy && changes && <ChangesOverlay viewBox={anatomy.viewBox} lungs={anatomy.lungs} changes={changes} shown={shown} />}
-            </>
-          )}
-        </Frame>
-      </div>
+    // A little wider than one of the three images above.
+    <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.5625)]">
+      <Frame ratio={ratio} bare={!!redraw}>
+        {redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
+          <>
+            <Film src={imageUrl} alt="Your X-Ray" />
+            {error ? <Failed onRetry={onRetry} /> : <Scanning label="F13 is redrawing your X-Ray" />}
+          </>
+        )}
+      </Frame>
     </div>
   )
 }
