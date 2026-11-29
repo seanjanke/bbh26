@@ -154,7 +154,7 @@ interface BigPanelProps {
 export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: BigPanelProps) {
   return (
     // A little wider than one of the three images above.
-    <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.33)]">
+    <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.5625)]">
       <Frame ratio={ratio} bare={!!redraw}>
         {redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
           <>
