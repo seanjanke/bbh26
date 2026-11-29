@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.webp" alt="Xplain: an earlier chest X-Ray, the current one, and the current one with both lungs outlined and the change in the right lower lung filled in blue" width="100%" /></p>
+<p align="center"><img src="docs/title.webp" alt="Xplain: an earlier chest X-Ray, the current one, and the current one with both lungs outlined and the change in the right lower lung filled in blue" width="100%" /></p>
 
 <h3 align="center">See what your doctor sees</h3>
 
