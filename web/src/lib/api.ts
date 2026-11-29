@@ -25,6 +25,12 @@ export function redraw(image: Blob): Promise<Redraw> {
   return call('/api/redraw', { method: 'POST', body: form })
 }
 
+export async function readReport(file: Blob): Promise<string> {
+  const form = new FormData()
+  form.append('report', file)
+  return (await call<{ text: string }>('/api/read', { method: 'POST', body: form })).text
+}
+
 export function explain(report: string, language: string): Promise<Explanation> {
   return call('/api/explain', {
     method: 'POST',

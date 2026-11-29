@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from . import compare as comparer
 from . import explain as explainer
 from . import f13
+from . import read as reader
 from .security import guard, safe_file
 from . import sources as sourcer
 from . import voice
@@ -30,7 +31,7 @@ LANGUAGES = {"en", "de", "tr", "ar", "uk", "pl", "es", "fr"}
 def read_image(upload: UploadFile) -> bytes:
     data = upload.file.read(MAX_IMAGE + 1)
     if len(data) > MAX_IMAGE:
-        raise HTTPException(413, "Image is too large (max 15 MB).")
+        raise HTTPException(413, "File is too large (max 15 MB).")
     return data
 
 
@@ -62,6 +63,21 @@ def redraw(image: UploadFile = File(...)):
     tagged = tag_parts(svg, "xr")
     return {"svg": tagged, "parts": parts(tagged), "width": w, "height": h, "cached": was_cached,
             "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}
+
+
+@app.post("/api/read")
+def read(report: UploadFile = File(...)):
+    data = read_image(report)
+    mime = reader.kind(data)
+    if not mime:
+        raise HTTPException(400, "Please upload a photo, screenshot or PDF of your report.")
+    try:
+        text, was_cached = reader.read(data, mime)
+    except reader.NotAReport:
+        raise HTTPException(422, "This does not look like a radiology report. Try a sharper photo of the page.")
+    except Exception as e:
+        raise failed("Gemini", e)
+    return {"text": text, "cached": was_cached}
 
 
 class ExplainRequest(BaseModel):

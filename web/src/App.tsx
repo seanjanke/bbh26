@@ -3,16 +3,17 @@ import { Report } from './components/Report'
 import { Stage } from './components/Stage'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Start } from './components/Start'
-import { compare, explain, LANGUAGES, lobes, redraw, VOICE_LANGUAGES, type Comparison, type Explanation, type Redraw } from './lib/api'
+import { compare, explain, readReport, LANGUAGES, lobes, redraw, VOICE_LANGUAGES, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useNarrator, type NarratorState } from './lib/narrator'
 
-interface Case { image: Blob; imageUrl: string; report: string; example: boolean }
+interface Case { image: Blob; imageUrl: string; report: Blob; example: boolean }
 
 export default function App() {
   const [current, setCurrent] = useState<Case | null>(null)
   const [language, setLanguage] = useState('en')
   const [drawing, setDrawing] = useState<Redraw | null>(null)
   const [drawingError, setDrawingError] = useState<string | null>(null)
+  const [reportText, setReportText] = useState<string | null>(null)
   const [explanation, setExplanation] = useState<Explanation | null>(null)
   const [explainError, setExplainError] = useState<string | null>(null)
   const [lobesSvg, setLobesSvg] = useState<string | null>(null)
@@ -36,16 +37,25 @@ export default function App() {
     return () => { live = false }
   }, [current, attempt])
 
+  // Gemini reads the report from the photo once; switching language reuses the text.
   useEffect(() => {
     if (!current) return
     let live = true
-    setExplanation(null); setExplainError(null)
-    explain(current.report, language).then((r) => live && setExplanation(r)).catch((e) => live && setExplainError(e.message))
+    readReport(current.report).then((t) => live && setReportText(t)).catch((e) => live && setExplainError(e.message))
     return () => { live = false }
-  }, [current, language])
+  }, [current])
 
-  function start(image: Blob, report: string, example = false) {
+  useEffect(() => {
+    if (!reportText) return
+    let live = true
+    setExplanation(null); setExplainError(null)
+    explain(reportText, language).then((r) => live && setExplanation(r)).catch((e) => live && setExplainError(e.message))
+    return () => { live = false }
+  }, [reportText, language])
+
+  function start(image: Blob, report: Blob, example = false) {
     setCurrent({ image, report, example, imageUrl: URL.createObjectURL(image) })
+    setReportText(null); setExplanation(null); setExplainError(null)
     setComparison(null); setCompareError(null)
     window.scrollTo(0, 0)
   }
@@ -65,7 +75,7 @@ export default function App() {
   async function example() {
     const [image, report] = await Promise.all([
       fetch('/example/xray.png').then((r) => r.blob()),
-      fetch('/example/report.txt').then((r) => r.text()),
+      fetch('/example/report.png').then((r) => r.blob()),
     ])
     start(image, report, true)
   }
@@ -99,7 +109,7 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pt-10 pb-24">
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <h1 className={`max-w-3xl text-[32px] leading-tight font-semibold tracking-[-0.02em] transition-colors ${narrator.index === 0 ? 'text-accent' : ''}`}>
-            {explanation?.headline ?? <span className="text-faint">Reading your report…</span>}
+            {explanation?.headline ?? <span className="text-faint">{reportText ? 'Explaining your report…' : 'Reading your report…'}</span>}
           </h1>
           {canListen && <ListenButton state={narrator.state === 'loading' && narrator.index > 0 ? 'playing' : narrator.state} onClick={narrator.toggle} />}
         </div>
