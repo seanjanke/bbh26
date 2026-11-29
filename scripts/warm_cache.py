@@ -11,7 +11,7 @@ import requests
 
 API = "http://127.0.0.1:8000/api/redraw"
 EXAMPLE = Path(__file__).resolve().parents[1] / "web" / "public" / "example"
-todo = [EXAMPLE / "xray.png", EXAMPLE / "followup.png"]
+todo = [EXAMPLE / "xray.png", EXAMPLE / "earlier.png"]
 
 for attempt in range(1, 61):
     for image in list(todo):

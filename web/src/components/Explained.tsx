@@ -90,12 +90,12 @@ export function Questions({ data }: { data: Explanation | null }) {
   if (!data?.faq.length) return null
   return (
     <section className="mx-auto max-w-2xl">
-      <h2 className="text-center text-[26px] font-semibold tracking-[-0.02em]">Questions answered</h2>
+      <h2 className="text-center text-[32px] font-semibold tracking-[-0.02em]">Questions answered</h2>
       <div className="mt-6 divide-y divide-line border-b border-line">
         {data.faq.map((q, i) => (
           <div key={i}>
             <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
-              className="flex w-full items-center justify-between gap-6 py-4 text-left text-[17px] font-medium">
+              className="flex w-full items-center justify-between gap-6 py-6 text-left text-[17px] font-medium">
               {q.question}
               <svg viewBox="0 0 16 16" className={`size-4 shrink-0 text-muted transition-transform duration-300 ${open === i ? 'rotate-45' : ''}`}
                 fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M8 3v10M3 8h10" /></svg>
@@ -104,7 +104,7 @@ export function Questions({ data }: { data: Explanation | null }) {
               {open === i && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }} className="overflow-hidden">
-                  <p className="pb-5 text-[16px] leading-relaxed text-muted">{q.answer}</p>
+                  <p className="pb-7 text-[16px] leading-relaxed text-muted">{q.answer}</p>
                 </motion.div>
               )}
             </AnimatePresence>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Questions, Summary } from './components/Explained'
+import { Logo } from './components/Logo'
 import { BigPanel, ThreeUp } from './components/Panels'
-import { ThemeToggle } from './components/ThemeToggle'
 import { Start } from './components/Start'
 import { compare, explain, redraw, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useAnatomy } from './lib/anatomy'
@@ -84,17 +84,10 @@ export default function App() {
       {/* F13's redraw, laid out but never shown: the panels read the anatomy from it. */}
       <div ref={host} aria-hidden className="drawing pointer-events-none invisible fixed top-0 left-0 -z-10 size-[400px]" />
 
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <button type="button" onClick={() => setCurrent(null)} className="flex items-center gap-2 font-semibold tracking-tight">
-          <span className="size-2.5 rounded-full bg-accent" aria-hidden />
-          <span className="hidden sm:inline">Understand your X-Ray</span>
+      <header className="mx-auto flex h-16 max-w-6xl items-center justify-center px-4">
+        <button type="button" onClick={() => setCurrent(null)} aria-label="Xplain, start over">
+          <Logo />
         </button>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <ThemeToggle />
-          <button type="button" onClick={() => setCurrent(null)} className="h-9 rounded-full bg-ink px-4 text-sm font-medium text-paper">
-            New
-          </button>
-        </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pt-24 pb-32">

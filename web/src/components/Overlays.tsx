@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import type { Comparison } from '../lib/api'
 import type { LungShape } from '../lib/anatomy'
 
-export const DENSER = '#f4703f'
+export const DENSER = '#26b7ff'
 export const CLEARER = '#14b8a6'
 
 /** SVG ids must be unique on the page and safe inside url(#…). */

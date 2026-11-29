@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Logo } from './Logo'
 
 interface Props {
   onSubmit: (image: Blob) => void
@@ -13,7 +14,8 @@ export function Start({ onSubmit, onExample }: Props) {
   const pick = (f: File | undefined) => { if (f && IMAGES.includes(f.type)) onSubmit(f) }
 
   return (
-    <div className="min-h-full">
+    <div className="relative min-h-full">
+      <header className="absolute inset-x-0 top-0 mx-auto flex h-16 max-w-6xl items-center justify-center px-4"><Logo /></header>
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
         <h1 className="text-[44px] leading-[1.05] font-semibold tracking-[-0.03em]">Understand your X-Ray</h1>
         <p className="mt-4 text-[18px] leading-relaxed text-balance text-muted">

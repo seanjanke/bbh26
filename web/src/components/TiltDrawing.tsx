@@ -154,7 +154,7 @@ function findingFilter(id: string) {
       ns('feMorphology', { in: 'shape', operator: 'dilate', radius: '5', result: 'outer' }),
       ns('feComposite', { in: 'outer', in2: 'shape', operator: 'out', result: 'edge' }),
       ns('feMerge', { result: 'mask' }, [ns('feMergeNode', { in: 'fill' }), ns('feMergeNode', { in: 'edge' })]),
-      ns('feFlood', { 'flood-color': '#f4703f', result: 'color' }),
+      ns('feFlood', { 'flood-color': '#26b7ff', result: 'color' }),
       ns('feComposite', { in: 'color', in2: 'mask', operator: 'in' }),
     ]),
   ])

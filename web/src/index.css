@@ -12,24 +12,8 @@
   --color-plate: #f4f4f5;
   --color-dim: #dcdce0;
   --color-normal: #1f9d68;
-  --color-accent: #f2643a;
-  --color-accent-soft: #fdeae3;
-}
-
-/* Dark mode: the same tokens, redefined. Follows the system unless the user picks one (see lib/theme.ts). */
-:root.dark {
-  color-scheme: dark;
-  --color-ink: #f4f4f5;
-  --color-muted: #a1a1aa;
-  --color-faint: #71717a;
-  --color-line: #27272a;
-  --color-paper: #09090b;
-  --color-card: #111113;
-  --color-plate: #18181b;
-  --color-dim: #3f3f46;
-  --color-normal: #34c38a;
-  --color-accent: #f4703f;
-  --color-accent-soft: #3a1d12;
+  --color-accent: #26b7ff;
+  --color-accent-soft: #dff3ff;
 }
 
 html, body, #root { height: 100%; }
