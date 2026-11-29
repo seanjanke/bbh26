@@ -1,10 +1,15 @@
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
-import { useId, useLayoutEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import type { Finding } from '../lib/api'
 import { lungParts, markRedraw } from '../lib/highlight'
+import { followTilt } from '../lib/motion'
+import { kindOf, type Kind, type Side } from '../lib/parts'
 import { useSvg } from '../lib/svg'
 
-interface Props { svg: string; findings: Finding[]; className?: string }
+/** A part of the drawing someone tapped. `group` is shared by all shapes that light up together (both halves of a lung). */
+export interface Pick { group: string; kind: Kind | 'finding'; side: Side; name: string }
+
+interface Props { svg: string; findings: Finding[]; picked?: string | null; onPick?: (pick: Pick | null) => void; className?: string }
 
 /** Back to front. Anything F13 names that fits none of these goes with the ribs. */
 type LayerKey = 'spine' | 'lungs' | 'ribs' | 'shoulders' | 'finding'
@@ -28,7 +33,7 @@ function layerOf(el: Element, lungs: Set<Element>): LayerKey {
  * and the finding in front. It tilts toward the pointer, and the layers part a little as it does.
  * Each layer is its own <svg> with the redraw's viewBox, so the layers line up exactly when flat.
  */
-export function TiltDrawing({ svg, findings, className = '' }: Props) {
+export function TiltDrawing({ svg, findings, picked = null, onPick, className = '' }: Props) {
   const source = useRef<HTMLDivElement>(null)
   const layers = useRef<Partial<Record<LayerKey, HTMLDivElement | null>>>({})
   const filterId = `finding-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -56,9 +61,25 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
       return s
     }
     const sheets = Object.fromEntries(ORDER.map((k) => [k, sheet()])) as Record<LayerKey, SVGSVGElement>
+    const vb = base.viewBox.baseVal
+    const sideOf = (el: Element, paired: boolean): Side => {
+      const b = (el as SVGGraphicsElement).getBBox()
+      const off = (b.x + b.width / 2 - (vb.x + vb.width / 2)) / vb.width
+      if (!paired && Math.abs(off) < 0.06) return 'middle'
+      return off < 0 ? 'right' : 'left' // patient right is image left
+    }
+    let n = 0
     for (const el of root.querySelectorAll('[data-part]')) {
       if (el.parentElement?.closest('[data-part]')) continue // nested parts travel with their parent
       const copy = el.cloneNode(true) as Element
+      // What a tap on this shape explains. Lungs are found by colour, since F13 sometimes names them "rib".
+      const name = el.getAttribute('data-part') ?? ''
+      const kind: Kind = lungs.has(el) ? 'lung' : kindOf(name)
+      const side = sideOf(el, kind === 'lung')
+      const single = kind === 'rib' || kind === 'cartilage' || kind === 'other'
+      copy.setAttribute('data-group', single ? `${kind}-${n++}` : `${kind}-${side}`)
+      copy.setAttribute('data-kind', kind)
+      copy.setAttribute('data-side', side)
       copy.removeAttribute('id')
       copy.classList.remove('is-finding')
       copy.querySelectorAll('[id]').forEach((c) => c.removeAttribute('id'))
@@ -69,6 +90,9 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
     const area = document.createElementNS(SVG_NS, 'g')
     area.setAttribute('filter', `url(#${filterId})`)
     area.setAttribute('class', 'tilt-finding')
+    area.setAttribute('data-group', 'finding')
+    area.setAttribute('data-kind', 'finding')
+    area.setAttribute('data-side', 'middle')
     for (const p of shapes) {
       const copy = document.createElementNS(SVG_NS, 'path')
       copy.setAttribute('d', p.getAttribute('d') ?? '')
@@ -77,6 +101,28 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
     sheets.finding.append(findingFilter(filterId), area)
     for (const k of ORDER) layers.current[k]?.replaceChildren(sheets[k])
   }, [svg, findings, filterId])
+
+  // Light up what was tapped, in every layer.
+  useEffect(() => {
+    for (const el of Object.values(layers.current)) {
+      el?.querySelectorAll('[data-group]').forEach((g) => g.classList.toggle('is-picked', g.getAttribute('data-group') === picked))
+    }
+  }, [picked, svg, findings])
+
+  // On a phone, tilting the phone tilts the drawing; the drawing stays put in space as the phone turns.
+  useEffect(() => (flat ? undefined : followTilt((x, y) => { pointerX.set(-x); pointerY.set(-y) })), [flat, pointerX, pointerY])
+
+  function onClick(e: MouseEvent<HTMLDivElement>) {
+    if (!onPick) return
+    const g = (e.target as Element).closest('[data-group]')
+    const group = g?.getAttribute('data-group') ?? null
+    onPick(!g || !group || group === picked ? null : {
+      group,
+      kind: g.getAttribute('data-kind') as Pick['kind'],
+      side: g.getAttribute('data-side') as Side,
+      name: g.getAttribute('data-part') ?? '',
+    })
+  }
 
   function onMove(e: PointerEvent<HTMLDivElement>) {
     if (flat || e.pointerType === 'touch') return
@@ -95,13 +141,14 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
       style={{ perspective: PERSPECTIVE }}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
+      onClick={onClick}
     >
       {/* The sanitised drawing, kept invisible: it is only read to sort and measure the shapes. */}
       <div ref={source} aria-hidden className="pointer-events-none invisible absolute inset-0 [&>svg]:block [&>svg]:size-full" />
 
       <motion.div
         role="img"
-        aria-label="Your X-Ray, redrawn by F13 in layers"
+        aria-label="Your X-Ray, redrawn by F13 in layers. Tap a part to see what it is."
         className="absolute inset-0"
         style={flat ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
       >
@@ -131,7 +178,7 @@ function Layer({ index, flat, isFinding, ref }: LayerProps) {
     <div
       ref={ref}
       // A faint contact shadow keeps the light bones readable on the light plate.
-      className={`absolute inset-0 [&>svg]:block [&>svg]:size-full ${isFinding ? '' : 'drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.16)]'} ${isFinding && !flat ? '[&_.tilt-finding]:[animation:finding-pulse_2.4s_ease-in-out_infinite]' : ''}`}
+      className={`tilt-layer absolute inset-0 [&>svg]:block [&>svg]:size-full ${isFinding ? '' : 'drop-shadow-[0_1px_1.5px_rgb(0_0_0/0.16)]'} ${isFinding && !flat ? '[&_.tilt-finding]:[animation:finding-pulse_2.4s_ease-in-out_infinite]' : ''}`}
       style={flat ? undefined : { transform }}
     />
   )

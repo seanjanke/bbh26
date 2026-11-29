@@ -1,11 +1,10 @@
-import { animate, motion, useMotionValue, useTransform } from 'motion/react'
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Comparison, Finding, Redraw } from '../lib/api'
+import { ACCEPT, toImage, type Comparison, type Finding, type Redraw } from '../lib/api'
 import type { Anatomy } from '../lib/anatomy'
 import { ChangesOverlay, FindingOverlay, Scanning } from './Overlays'
-import { TiltDrawing } from './TiltDrawing'
-
-const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
+import { card } from '../lib/parts'
+import { TiltDrawing, type Pick } from './TiltDrawing'
 
 /** A film-shaped frame. All panels share the current X-Ray's proportions, so the three line up. */
 function Frame({ ratio, children, bare = false }: { ratio: number; children: ReactNode; bare?: boolean }) {
@@ -27,7 +26,7 @@ interface ThreeUpProps {
   earlierUrl: string | null
   comparing: boolean
   compareError: string | null
-  onEarlier: (file: File) => void
+  onEarlier: (image: Blob) => void
   anatomy: Anatomy | null
   findings: Finding[] | null
   redraw: Redraw | null
@@ -113,14 +112,22 @@ function Failed({ onRetry }: { onRetry: () => void }) {
 }
 
 /** The empty Before slot: drop an earlier X-Ray of the same chest to see what changed. */
-function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; onFile: (file: File) => void }) {
+function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; onFile: (image: Blob) => void }) {
   const [dragging, setDragging] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const pick = (f: File | undefined) => { if (f && IMAGES.includes(f.type)) onFile(f) }
+  async function pick(f: File | undefined) {
+    if (!f || reading) return
+    setReading(true); setFileError(null)
+    try { onFile(await toImage(f)) } catch (e) { setFileError((e as Error).message) } finally { setReading(false) }
+  }
+  const note = reading ? 'Reading your file…' : fileError ?? error
   return (
     <>
       <button
         type="button"
+        data-picks-file
         onClick={() => input.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
@@ -134,9 +141,9 @@ function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; o
           <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 4v12M4 10h12" /></svg>
         </span>
         <span className="mt-3 text-[15px] font-medium">Add an earlier X-Ray</span>
-        <span className={`mt-0.5 text-sm text-balance ${error ? 'text-accent' : 'text-muted'}`}>{error ?? 'to see what changed'}</span>
+        <span className={`mt-0.5 text-sm text-balance ${note && !reading ? 'text-accent' : 'text-muted'}`}>{note ?? 'to see what changed'}</span>
       </button>
-      <input ref={input} type="file" accept={IMAGES.join(',')} hidden onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
     </>
   )
 }
@@ -150,19 +157,45 @@ interface BigPanelProps {
   onRetry: () => void
 }
 
-/** One large image: F13's drawing of this chest, in layers that tilt with the pointer. */
+/** One large image: F13's drawing of this chest, in layers that tilt with the pointer (or the phone). Tap a part to
+ *  see what it is. */
 export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: BigPanelProps) {
+  const [pick, setPick] = useState<Pick | null>(null)
+  useEffect(() => setPick(null), [redraw])
+  const finding = findings.find((f) => f.side !== 'none') ?? findings[0]
+  const info = !pick ? null : pick.kind === 'finding'
+    ? { title: finding?.title ?? 'The finding', text: finding?.plain ?? '' }
+    : card(pick.kind, pick.side, pick.name)
+
   return (
     // A little wider than one of the three images above.
-    <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.5625)]">
+    <div className="mx-auto w-full sm:w-[calc((100%-4rem)/3*1.5625)]">
       <Frame ratio={ratio} bare={!!redraw}>
-        {redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
+        {redraw ? (
+          <TiltDrawing svg={redraw.svg} findings={findings} picked={pick?.group ?? null} onPick={setPick} className="absolute inset-0" />
+        ) : (
           <>
             <Film src={imageUrl} alt="Your X-Ray" />
             {error ? <Failed onRetry={onRetry} /> : <Scanning label="F13 is redrawing your X-Ray" />}
           </>
         )}
       </Frame>
+      {redraw && (
+        <div className="mx-auto mt-8 min-h-36 max-w-md text-center" aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            {info ? (
+              <motion.div key={pick!.group} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
+                <p className="text-[19px] font-semibold tracking-[-0.01em]">{info.title}</p>
+                <p className="mt-2 leading-relaxed text-balance text-muted">{info.text}</p>
+              </motion.div>
+            ) : (
+              <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="text-muted">
+                Tap any part of the drawing to see what it is.
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   )
 }

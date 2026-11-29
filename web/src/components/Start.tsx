@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ACCEPT, toImage } from '../lib/api'
 import { Logo } from './Logo'
 
 interface Props {
@@ -6,12 +7,16 @@ interface Props {
   onExample: () => void
 }
 
-const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
-
 export function Start({ onSubmit, onExample }: Props) {
   const [dragging, setDragging] = useState(false)
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const pick = (f: File | undefined) => { if (f && IMAGES.includes(f.type)) onSubmit(f) }
+  async function pick(f: File | undefined) {
+    if (!f || reading) return
+    setReading(true); setError(null)
+    try { onSubmit(await toImage(f)) } catch (e) { setError((e as Error).message) } finally { setReading(false) }
+  }
 
   return (
     <div className="relative min-h-full">
@@ -24,6 +29,7 @@ export function Start({ onSubmit, onExample }: Props) {
 
         <button
           type="button"
+          data-picks-file
           aria-label="Choose your chest X-Ray"
           onClick={() => input.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
@@ -39,9 +45,9 @@ export function Start({ onSubmit, onExample }: Props) {
             </svg>
           </span>
           <span className="mt-3 font-medium">Drop your chest X-Ray here</span>
-          <span className="mt-0.5 text-sm text-muted">PNG or JPEG</span>
+          <span className={`mt-0.5 text-sm ${error ? 'text-accent' : 'text-muted'}`}>{reading ? 'Reading your file…' : error ?? 'PNG, JPEG or DICOM from the hospital'}</span>
         </button>
-        <input ref={input} type="file" accept={IMAGES.join(',')} hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
 
         <button type="button" onClick={onExample} className="mt-6 font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
           Try an example

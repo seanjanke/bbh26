@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import compare as comparer
+from . import dicom
 from . import explain as explainer
 from . import f13
 from .security import guard, safe_file
@@ -24,13 +25,14 @@ app.middleware("http")(guard)
 log = logging.getLogger("uvicorn.error")
 
 MAX_IMAGE = 15_000_000
+MAX_DICOM = 60_000_000  # DICOM files are often uncompressed 16-bit, so much larger than a PNG
 LANGUAGES = {"en", "de", "tr", "ar", "uk", "pl", "es", "fr"}
 
 
-def read_image(upload: UploadFile) -> bytes:
-    data = upload.file.read(MAX_IMAGE + 1)
-    if len(data) > MAX_IMAGE:
-        raise HTTPException(413, "File is too large (max 15 MB).")
+def read_image(upload: UploadFile, limit: int = MAX_IMAGE) -> bytes:
+    data = upload.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"File is too large (max {limit // 1_000_000} MB).")
     return data
 
 
@@ -88,6 +90,18 @@ def explain(image: UploadFile = File(...)):
     except Exception as e:
         raise failed("Gemini", e)
     return {**result, "cached": was_cached}
+
+
+@app.post("/api/convert")
+def convert(file: UploadFile = File(...)):
+    """A DICOM file from the hospital, as a PNG the browser can show and the other endpoints accept.
+    Only the pixels are kept; nothing is cached or written to disk."""
+    data = read_image(file, MAX_DICOM)
+    try:
+        png = dicom.to_png(data)
+    except dicom.NotDicom:
+        raise HTTPException(400, "This file is not a DICOM image we can read.")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/lobes")

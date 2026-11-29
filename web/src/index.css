@@ -37,6 +37,16 @@ body {
 .drawing [data-part].is-dim path { fill: var(--color-dim) !important; }
 .drawing [data-part] path { transition: fill 400ms ease; }
 
+/* The 3D drawing: only painted shapes take taps, and the tapped part lights up in every layer. */
+.tilt-layer, .tilt-layer > svg { pointer-events: none; }
+.tilt-layer [data-group] { pointer-events: visiblePainted; cursor: pointer; }
+.tilt-layer [data-group] path { transition: fill 200ms ease, fill-opacity 200ms ease; }
+.tilt-layer [data-group].is-picked path { fill: var(--color-accent) !important; }
+.tilt-layer [data-kind="lung"].is-picked path { fill-opacity: 0.75; }
+@media (hover: hover) {
+  .tilt-layer [data-group]:not(.is-picked):hover path { fill-opacity: 0.8; }
+}
+
 @keyframes finding-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.62; }

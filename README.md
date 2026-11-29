@@ -30,6 +30,8 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 
 **🩻 Drawn on your image, not a textbook picture.** F13 redraws your X-Ray as a vector drawing with every part named. That's how Xplain knows where your lungs are on your film, and marks the finding there, not on a generic diagram.
 
+**🏥 Straight from the hospital.** Hospitals don't store X-Rays as normal pictures. They use DICOM, the standard format for medical images, and that's what you get on a CD from the hospital or as a download from your patient portal: usually a `.dcm` file, sometimes a file with no ending at all. Normal photo viewers and most apps can't open it. Xplain reads it directly, with the brightness the radiographer set. It uses only the image and ignores the patient details stored in the same file (name, date of birth, IDs).
+
 **📐 Before and after, lined up properly.** Two X-Rays are never taken quite the same way: you stand a little differently, the machine is set a little differently. So before comparing anything, Xplain matches the brightness of the two images and aligns the older one onto the new one: shift, rotation, scale and tilt. Only then does it look for what changed, inside the lungs only, and it ignores small specks that come from exposure or breathing.
 
 **💬 Plain words, not jargon.** Gemini looks at the image itself and explains it the way a good doctor would to a friend: what's visible and where, what it might be, how it shows on an X-Ray, what looks normal, and what usually happens next. Medical terms come with their plain meaning.
@@ -38,7 +40,7 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 
 **📚 Sources you can trust.** Tavily finds patient-information pages about the finding, only from an allow-list of trusted sites such as the NHS, MedlinePlus and RadiologyInfo.
 
-**🧊 Your chest in 3D.** F13's drawing splits into layers (spine, lungs, ribs, shoulders) that float apart and tilt as you move your pointer, with the finding lit up in place.
+**🧊 Your chest in 3D, to explore.** F13's drawing splits into layers (spine, lungs, ribs, shoulders) that float apart and tilt as you move your pointer, or as you tilt your phone. Tap any part, a lung, a rib, the collarbone, and Xplain tells you in plain words what it is and what to look for on an X-Ray. Tap the finding and it explains that.
 
 **❓ The questions you'd ask anyway.** What could this be? Is it serious? When should I see a doctor sooner? Answered in general terms, with the warning signs to watch for. No medicines, no doses.
 
@@ -57,6 +59,7 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 
 | Part | How it works |
 | --- | --- |
+| **DICOM** | `pydicom` reads the file and keeps only the pixels. It applies the file's own value scaling and brightness window (or spreads the middle 98 % of values when there is none), flips images stored inverted (`MONOCHROME1`), and decodes compressed DICOM (JPEG Lossless, JPEG 2000, JPEG-LS, RLE) with GDCM and pylibjpeg. The result is a PNG for the rest of the flow. The patient details in the file are never read or stored. |
 | **Redrawing the image** | F13's Espresso model turns the X-Ray into an SVG with named parts. The image is first converted to grayscale and scaled so the longest side is 1024 px and both sides are multiples of 16. That way F13's drawing lines up exactly with the image. |
 | **Reading the image** | Gemini gets the image itself and returns structured JSON (Pydantic schema): headline, a 7–10 sentence explanation, the findings with side and zone, and an FAQ. It also decides whether the upload is a chest X-Ray at all. |
 | **Marking the finding** | The browser lays out F13's drawing off-screen and reads the shape of each lung from it. It picks the lung shapes on the finding's side and height and merges them into one area with SVG morphology filters. The patient's right is the image's left. |
@@ -64,7 +67,7 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 | **Measuring the change** | The aligned images are subtracted and smoothed. Areas that got whiter count as denser, areas that got darker as clearer. The gaps the ribs leave are closed, small specks are dropped, and only changes inside F13's lungs that cover more than 3 % of a lung are shown. |
 | **Sources** | Tavily search, limited to an allow-list of trusted health and radiology sites. |
 | **Voice** | Gradium text-to-speech, one request per sentence so the page can highlight the sentence being spoken. |
-| **3D drawing** | F13's parts are grouped into layers and stacked with CSS 3D transforms that follow the pointer. Flat for people who prefer reduced motion. |
+| **3D drawing** | F13's parts are grouped into layers and stacked with CSS 3D transforms that follow the pointer, or the phone's orientation sensor on mobile (iOS asks for permission once, on the first tap). Every shape knows which part F13 named it; a tap on it lights up the whole part in all layers and shows a short plain-words card. Lungs are found by colour, because F13 sometimes names them "rib". Flat for people who prefer reduced motion. |
 | **Stack** | FastAPI (Python) and React 19 with Vite, Tailwind CSS and Motion. |
 | **Speed and cost** | Every model call is cached on disk by a hash of its input and prompt, so the example opens instantly and the same upload never spends credits twice. |
 | **Safety** | API keys stay on the server. Uploads are size-limited and must decode as an image. Endpoints that call paid models are rate-limited per client, and every response carries a strict Content Security Policy and security headers. |
@@ -132,6 +135,7 @@ The Vite dev server forwards `/api` to port 8000. For production, run `npm run b
 
 | Endpoint | Input | Output |
 | --- | --- | --- |
+| `POST /api/convert` | `file` (DICOM, up to 60 MB) | The image as a PNG |
 | `POST /api/redraw` | `image` (file) | F13's SVG with tagged parts, its size, and the prepared image |
 | `POST /api/explain` | `image` (file) | Headline, explanation, findings, FAQ |
 | `POST /api/compare` | `current`, `earlier` (files) | Changed regions as SVG paths |
@@ -150,6 +154,7 @@ api/                 FastAPI backend (Python, uv)
   app/f13.py         F13 Espresso client and image preparation
   app/explain.py     Gemini prompt and response schema
   app/compare.py     Aligning and comparing two X-Rays
+  app/dicom.py       Reading DICOM files from the hospital
   app/voice.py       Gradium text-to-speech
   app/sources.py     Tavily search on trusted sites
   app/security.py    Headers, rate limits, safe file serving
@@ -167,7 +172,7 @@ scripts/             Cache warm-up for the example
 ## Credits
 
 - Example images: a public-domain chest X-Ray from Wikimedia Commons, and a **synthetic** variant of it with a pneumonia-like patch added. Details in [`web/public/example/CREDITS.md`](web/public/example/CREDITS.md). Neither is a real patient's case.
-- Built with F13, [Gemini](https://ai.google.dev), [Gradium](https://gradium.ai), [Tavily](https://tavily.com), FastAPI, OpenCV, React, Motion and Tailwind CSS. The interface font is Inter.
+- Built with F13, [Gemini](https://ai.google.dev), [Gradium](https://gradium.ai), [Tavily](https://tavily.com), FastAPI, OpenCV, pydicom, React, Motion and Tailwind CSS. The interface font is Inter.
 
 <br>
 

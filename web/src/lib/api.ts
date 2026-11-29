@@ -11,6 +11,21 @@ export interface Explanation {
 }
 export interface Redraw { svg: string; parts: string[]; width: number; height: number; image: string; cached: boolean }
 
+const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
+/** What the file pickers offer: images, and DICOM, the format hospitals store X-Rays in. */
+export const ACCEPT = [...IMAGES, '.dcm', '.dicom', 'application/dicom'].join(',')
+
+/** An image the browser can show. DICOM (or anything else) goes to the server, which reads out the picture. */
+export async function toImage(file: File): Promise<Blob> {
+  if (IMAGES.includes(file.type)) return file
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch('/api/convert', { method: 'POST', body: form })
+  if (res.ok) return res.blob()
+  if (res.status === 400) throw new Error('Please choose an X-Ray as PNG, JPEG or DICOM.')
+  throw new Error((await res.json().catch(() => ({}))).detail ?? `Could not read this file (${res.status}).`)
+}
+
 async function call<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, init)
   const body = await res.json().catch(() => ({}))
