@@ -27,7 +27,7 @@ export function Start({ onSubmit, onExample }: Props) {
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]) }}
-          className={`group mt-14 flex w-full flex-col items-center rounded-[28px] px-6 py-14 border-2 border-dotted transition-colors duration-200 ${
+          className={`group mt-14 flex w-full flex-col items-center rounded-[28px] px-6 py-14 border-2 border-dashed transition-colors duration-200 ${
             dragging ? 'border-accent bg-accent-soft' : 'border-ink/25 hover:border-ink/45'
           }`}
         >
