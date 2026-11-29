@@ -111,8 +111,8 @@ function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; o
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]) }}
         style={{ aspectRatio: ratio }}
-        className={`group flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-4 text-center border transition-colors duration-200 ${
-          dragging ? 'border-accent bg-accent-soft' : 'border-ink/15 hover:border-ink/30'
+        className={`group flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-4 text-center border-2 border-dotted transition-colors duration-200 ${
+          dragging ? 'border-accent bg-accent-soft' : 'border-ink/25 hover:border-ink/45'
         }`}
       >
         <span className="grid size-11 place-items-center rounded-full bg-plate text-muted transition-colors group-hover:text-ink">
