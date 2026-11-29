@@ -22,7 +22,7 @@ export function Start({ onSubmit, onExample }: Props) {
     <div className="relative min-h-full">
       <header className="absolute inset-x-0 top-0 mx-auto flex h-16 max-w-6xl items-center justify-center px-4"><Logo /></header>
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
-        <h1 className="text-[44px] leading-[1.05] font-semibold tracking-[-0.03em]">Understand your X-Ray</h1>
+        <h1 className="text-[44px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance">Understand your X-Ray</h1>
         <p className="mt-4 text-[18px] leading-relaxed text-balance text-muted">
           See what your chest X-Ray shows, drawn on your own X-Ray and explained in plain words.
         </p>
