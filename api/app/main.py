@@ -12,7 +12,6 @@ from pydantic import BaseModel
 from . import compare as comparer
 from . import explain as explainer
 from . import f13
-from . import read as reader
 from .security import guard, safe_file
 from . import sources as sourcer
 from . import voice
@@ -33,6 +32,17 @@ def read_image(upload: UploadFile) -> bytes:
     if len(data) > MAX_IMAGE:
         raise HTTPException(413, "File is too large (max 15 MB).")
     return data
+
+
+def kind(data: bytes) -> str | None:
+    """The file's real type, from its first bytes: never trust the name or the browser's label."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 def language(code: str) -> str:
@@ -65,36 +75,16 @@ def redraw(image: UploadFile = File(...)):
             "image": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}
 
 
-@app.post("/api/read")
-def read(report: UploadFile = File(...)):
-    data = read_image(report)
-    mime = reader.kind(data)
-    if not mime:
-        raise HTTPException(400, "Please upload a photo, screenshot or PDF of your report.")
-    try:
-        text, was_cached = reader.read(data, mime)
-    except reader.NotAReport:
-        raise HTTPException(422, "This does not look like a radiology report. Try a sharper photo of the page.")
-    except Exception as e:
-        raise failed("Gemini", e)
-    return {"text": text, "cached": was_cached}
-
-
-class ExplainRequest(BaseModel):
-    report: str
-    language: str = "en"
-
-
 @app.post("/api/explain")
-def explain(req: ExplainRequest):
-    if not req.report.strip():
-        raise HTTPException(400, "The report is empty.")
-    if len(req.report) > 8000:
-        raise HTTPException(413, "The report is too long (max 8,000 characters).")
+def explain(image: UploadFile = File(...)):
+    data = read_image(image)
+    mime = kind(data)
+    if not mime:
+        raise HTTPException(400, "Please upload a PNG, JPEG or WebP image of your X-ray.")
     try:
-        result, was_cached = explainer.explain(req.report, language(req.language))
-    except HTTPException:
-        raise
+        result, was_cached = explainer.explain(data, mime)
+    except explainer.NotAChestXray:
+        raise HTTPException(422, "This does not look like a chest X-ray.")
     except Exception as e:
         raise failed("Gemini", e)
     return {**result, "cached": was_cached}

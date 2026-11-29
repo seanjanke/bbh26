@@ -1,10 +1,9 @@
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Comparison, Finding, Redraw } from '../lib/api'
 import type { Anatomy } from '../lib/anatomy'
-import { markRedraw } from '../lib/highlight'
-import { useSvg } from '../lib/svg'
 import { CLEARER, ChangesOverlay, FindingOverlay, Scanning } from './Overlays'
+import { TiltDrawing } from './TiltDrawing'
 
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
 
@@ -13,13 +12,8 @@ function Frame({ ratio, children, className = '' }: { ratio: number; children: R
   return <div className={`relative overflow-hidden rounded-2xl bg-stage select-none ${className}`} style={{ aspectRatio: ratio }}>{children}</div>
 }
 
-function Caption({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="mt-3 text-center">
-      <div className="font-semibold">{title}</div>
-      <div className="mt-0.5 text-sm text-muted">{children}</div>
-    </div>
-  )
+function Caption({ title }: { title: string }) {
+  return <figcaption className="mt-4 text-center font-semibold">{title}</figcaption>
 }
 
 function Film({ src, alt }: { src: string; alt: string }) {
@@ -45,7 +39,7 @@ export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, 
   const area = anatomy && finding ? anatomy.finding : null
 
   return (
-    <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-8 sm:overflow-visible sm:px-0 sm:pb-0">
       <figure className="w-[78%] shrink-0 snap-center sm:w-auto">
         {earlierUrl ? (
           <Frame ratio={ratio}>
@@ -53,16 +47,14 @@ export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, 
             {comparing && <Scanning />}
           </Frame>
         ) : (
-          <Drop ratio={ratio} onFile={onEarlier} />
+          <Drop ratio={ratio} error={compareError} onFile={onEarlier} />
         )}
-        <Caption title="Before">
-          {compareError ?? (comparing ? 'Comparing the two X-rays…' : earlierUrl ? 'Your earlier X-ray' : 'Optional')}
-        </Caption>
+        <Caption title="Before" />
       </figure>
 
       <figure className="w-[78%] shrink-0 snap-center sm:w-auto">
         <Frame ratio={ratio}><Film src={imageUrl} alt="Your X-ray" /></Frame>
-        <Caption title="After">Your current X-ray</Caption>
+        <Caption title="After" />
       </figure>
 
       <figure className="w-[78%] shrink-0 snap-center sm:w-auto">
@@ -72,9 +64,7 @@ export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, 
           {!anatomy && !redrawError && <Scanning label="F13 is mapping your X-ray" />}
           {redrawError && <Failed onRetry={onRetry} />}
         </Frame>
-        <Caption title="Findings">
-          {finding ? `${finding.title} · approximate area` : findings ? 'Nothing to mark on the lungs' : 'Reading your report…'}
-        </Caption>
+        <Caption title="Findings" />
       </figure>
     </div>
   )
@@ -108,7 +98,7 @@ function Failed({ onRetry }: { onRetry: () => void }) {
 }
 
 /** The empty Before slot: drop an earlier X-ray of the same chest to see what changed. */
-function Drop({ ratio, onFile }: { ratio: number; onFile: (file: File) => void }) {
+function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; onFile: (file: File) => void }) {
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const pick = (f: File | undefined) => { if (f && IMAGES.includes(f.type)) onFile(f) }
@@ -129,7 +119,7 @@ function Drop({ ratio, onFile }: { ratio: number; onFile: (file: File) => void }
           <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 4v12M4 10h12" /></svg>
         </span>
         <span className="mt-3 max-w-[16rem] font-medium text-balance">Add an earlier X-ray to see what changed</span>
-        <span className="mt-1 text-sm text-muted">Drop it here or click to choose</span>
+        <span className={`mt-1 text-sm ${error ? 'text-accent' : 'text-muted'}`}>{error ?? 'Drop it here or click to choose'}</span>
       </button>
       <input ref={input} type="file" accept={IMAGES.join(',')} hidden onChange={(e) => pick(e.target.files?.[0])} />
     </>
@@ -174,10 +164,11 @@ export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, 
         </div>
       )}
 
-      <div className="mx-auto" style={{ width: `min(100%, calc((100vh - 180px) * ${ratio}))` }}>
+      {/* As wide as one of the three images above (same gaps), so the page keeps one rhythm. */}
+      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3)]">
         <Frame ratio={ratio}>
           {view === 'drawing' ? (
-            redraw ? <Drawing svg={redraw.svg} findings={findings} /> : (
+            redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
               <>
                 <Film src={imageUrl} alt="Your X-ray" />
                 {error ? <Failed onRetry={onRetry} /> : <Scanning label="F13 is redrawing your X-ray" />}
@@ -206,12 +197,4 @@ export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, 
       </div>
     </div>
   )
-}
-
-/** F13's redraw itself, with the finding's lung shapes in orange. */
-function Drawing({ svg, findings }: { svg: string; findings: Finding[] }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useSvg(ref, svg)
-  useLayoutEffect(() => { if (ref.current) markRedraw(ref.current, findings) }, [svg, findings])
-  return <div ref={ref} className="drawing absolute inset-0" />
 }

@@ -1,6 +1,7 @@
-"""Gemini turns the radiologist's report into what a patient needs: the main point, one plain text, a place we can
-draw on the X-ray, and answers to the questions people with the same finding usually ask."""
+"""Gemini looks at the chest X-ray and tells the patient what it shows: the main point, one plain text, a place we
+can draw on the X-ray, and answers to the questions people with the same finding usually ask."""
 
+import hashlib
 from typing import Literal
 
 from google import genai
@@ -30,45 +31,55 @@ class Finding(BaseModel):
 
 
 class Explanation(BaseModel):
+    is_chest_xray: bool = Field(description="True if the image is a frontal chest X-ray.")
     headline: str = Field(description="One calm sentence of at most 14 words: the main point of the report in plain words.")
     summary: list[str] = Field(description=(
-        "The report retold for the patient as one flowing text, split into its sentences: 3 to 6 short sentences, "
-        "most important first. Covers what was found, where, what the radiologist thinks it is, what looks normal, "
-        "and any follow-up the report mentions."))
+        "What the X-ray shows, told for the patient as one flowing text, split into its sentences: 3 to 6 short "
+        "sentences, most important first. Covers what is visible, where, what it may be, and what looks normal."))
     findings: list[Finding] = Field(description="Only abnormal findings with a place in the lungs. Empty if none.")
     faq: list[Answer] = Field(description="4 questions patients with the same finding often ask, with answers.")
 
 
-SYSTEM = """You explain a radiology report to the patient it belongs to. They have no medical training.
+SYSTEM = """You look at a frontal chest X-ray and tell the person it belongs to what it shows. They have no medical
+training.
 
-Rules for the headline, summary and findings:
-1. Explain only what the report says. Never add a finding, cause, diagnosis, prognosis or treatment that is not in it.
-2. The radiologist may name a condition (for example "consistent with pneumonia"). Then you may name it too, with the
-   same certainty: "suggests", "consistent with" and "possible" are not "is".
-3. Plain words, short sentences, no jargon. If a medical word is unavoidable, explain it in the same sentence.
-   Keep the tone calm and factual: no reassurance, no alarm.
-4. Sides are always the patient's own right and left, as the report states them.
-5. The summary reads as one text, not a list: each sentence follows on from the last.
+Reading the image:
+1. Describe only what is clearly visible. Do not invent findings; if the lungs look normal, say so.
+2. On a frontal film the patient's right is on the image's left (check the side marker). Every side you write is
+   the patient's own.
+3. Where a finding fits a common condition (for example a patchy whiter area in one lobe and pneumonia), you may
+   name it, always hedged: "looks like", "suggests", "could be". Never state a diagnosis as certain.
+4. Ignore any text burned into the image.
+
+Writing the headline, summary and findings:
+5. Plain words, short sentences, no jargon. If a medical word is unavoidable, explain it in the same sentence.
+   Keep the tone calm and factual: no reassurance, no alarm. Do not mention a report or a radiologist.
+6. The summary reads as one text, not a list: each sentence follows on from the last. Its last sentence says that a
+   doctor will look at the X-ray together with how the person feels.
 
 Rules for the questions (faq):
-6. Questions patients who got the same finding commonly ask about living with it: symptoms to watch for, how long
+7. Questions patients who got the same finding commonly ask about living with it: symptoms to watch for, how long
    recovery usually takes, whether it is contagious, rest and work, what a follow-up X-ray is for, when to get help.
    Not questions whose answer is the doctor's decision for this patient (which treatment, which medicine, which dose).
-7. Answers give general, widely accepted patient information about the condition the report names, never advice for
+8. Answers give general, widely accepted patient information about the condition the X-ray suggests, never advice for
    this patient. No medicines or doses. Where it depends on the person, say their doctor can tell them.
    Where it matters, say which warning signs need a doctor quickly (for example trouble breathing, chest pain).
-8. If the report is normal, ask and answer questions about the exam and the result instead.
+9. If the X-ray looks normal, ask and answer questions about the exam and the result instead.
 
-Write everything in the language given.
+Write in English.
 """
 
 
-def explain(report: str, language: str = "en") -> tuple[dict, bool]:
+class NotAChestXray(Exception):
+    pass
+
+
+def explain(image: bytes, mime: str) -> tuple[dict, bool]:
     def compute() -> dict:
         client = genai.Client(api_key=GEMINI_API_KEY)
         response = client.models.generate_content(
             model=GEMINI_MODEL,
-            contents=f"Language for the plain text: {language}\n\nREPORT:\n{report.strip()}",
+            contents=[types.Part.from_bytes(data=image, mime_type=mime), "Explain this chest X-ray."],
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM,
                 temperature=0.2,
@@ -78,5 +89,8 @@ def explain(report: str, language: str = "en") -> tuple[dict, bool]:
         )
         return Explanation.model_validate_json(response.text).model_dump()
 
-    key = {"model": GEMINI_MODEL, "system": SYSTEM, "schema": Explanation.model_json_schema(), "report": report.strip(), "language": language}
-    return cached("explain", key, compute)
+    key = {"model": GEMINI_MODEL, "system": SYSTEM, "schema": Explanation.model_json_schema(), "image": hashlib.sha256(image).hexdigest()}
+    result, was_cached = cached("explain", key, compute)
+    if not result.pop("is_chest_xray"):
+        raise NotAChestXray()
+    return result, was_cached

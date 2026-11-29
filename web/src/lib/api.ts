@@ -24,18 +24,10 @@ export function redraw(image: Blob): Promise<Redraw> {
   return call('/api/redraw', { method: 'POST', body: form })
 }
 
-export async function readReport(file: Blob): Promise<string> {
+export function explain(image: Blob): Promise<Explanation> {
   const form = new FormData()
-  form.append('report', file)
-  return (await call<{ text: string }>('/api/read', { method: 'POST', body: form })).text
-}
-
-export function explain(report: string, language: string): Promise<Explanation> {
-  return call('/api/explain', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ report, language }),
-  })
+  form.append('image', image)
+  return call('/api/explain', { method: 'POST', body: form })
 }
 
 export interface ChangeLayer { direction: 'clearer' | 'denser'; level: number; d: string }
@@ -52,20 +44,6 @@ export function compare(current: Blob, earlier: Blob): Promise<Comparison> {
 export function lobes(): Promise<{ svg: string; parts: string[] }> {
   return call('/api/lobes', { method: 'GET' })
 }
-
-export const LANGUAGES: { code: string; label: string }[] = [
-  { code: 'en', label: 'English' },
-  { code: 'de', label: 'Deutsch' },
-  { code: 'tr', label: 'Türkçe' },
-  { code: 'ar', label: 'العربية' },
-  { code: 'uk', label: 'Українська' },
-  { code: 'pl', label: 'Polski' },
-  { code: 'es', label: 'Español' },
-  { code: 'fr', label: 'Français' },
-]
-
-/** Languages Gradium can speak. The listen button is hidden for the others. */
-export const VOICE_LANGUAGES = ['en', 'de', 'fr', 'es']
 
 export async function speak(text: string, language: string): Promise<Blob> {
   const res = await fetch('/api/speak', {

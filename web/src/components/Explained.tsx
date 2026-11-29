@@ -7,20 +7,19 @@ interface SummaryProps {
   data: Explanation | null
   error: string | null
   changed: LungChange[]
-  language: string
   /** Index of the summary sentence being read aloud, or -1. */
   reading: number
 }
 
 /** The report retold as one plain text, what changed since the earlier X-ray, and where to read more. */
-export function Summary({ data, error, changed, language, reading }: SummaryProps) {
+export function Summary({ data, error, changed, reading }: SummaryProps) {
   if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">The report could not be explained: {error}</p>
   if (!data) return <SummarySkeleton />
   const topics = unique(data.findings)
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-[19px] leading-[1.7] text-pretty">
+      <p className="text-[17px] leading-[1.7] text-pretty">
         {data.summary.map((s, i) => (
           <span key={i} className={`rounded-md box-decoration-clone transition-colors duration-300 ${reading === i ? 'bg-accent-soft text-ink' : ''}`}>
             {s}{i < data.summary.length - 1 ? ' ' : ''}
@@ -29,12 +28,12 @@ export function Summary({ data, error, changed, language, reading }: SummaryProp
       </p>
 
       {changed.length > 0 && (
-        <p className="mt-5 border-l-2 border-accent pl-4 text-[17px] leading-relaxed text-muted">
+        <p className="mt-5 border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-muted">
           {changed.slice(0, 2).map((c) => describe(c)).join(' ')}
         </p>
       )}
 
-      {topics.map((f) => <Sources key={f.medical_name} finding={f} language={language} />)}
+      {topics.map((f) => <Sources key={f.medical_name} finding={f} />)}
     </div>
   )
 }
@@ -45,15 +44,15 @@ function unique(findings: Finding[]) {
 }
 
 /** Trusted patient-information pages about the finding, found with Tavily. */
-function Sources({ finding, language }: { finding: Finding; language: string }) {
+function Sources({ finding }: { finding: Finding }) {
   const [list, setList] = useState<Source[] | null>(null)
-  const topic = (language === 'de' ? finding.medical_name_local : finding.medical_name) || finding.medical_name
+  const topic = finding.medical_name
   useEffect(() => {
     let live = true
     setList(null)
-    if (topic) findSources(topic, language).then((r) => live && setList(r.sources)).catch(() => live && setList([]))
+    if (topic) findSources(topic, 'en').then((r) => live && setList(r.sources)).catch(() => live && setList([]))
     return () => { live = false }
-  }, [topic, language])
+  }, [topic])
   if (!list?.length) return null
   return (
     <div className="mt-6">
@@ -84,7 +83,7 @@ function SummarySkeleton() {
 
 /** What people with the same finding usually ask, answered in general terms. */
 export function Questions({ data }: { data: Explanation | null }) {
-  const [open, setOpen] = useState<number | null>(0)
+  const [open, setOpen] = useState<number | null>(null)
   if (!data?.faq.length) return null
   return (
     <section className="mx-auto max-w-2xl">

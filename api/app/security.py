@@ -32,7 +32,7 @@ HEADERS = {
 }
 
 # Requests per minute per client, for endpoints that call paid models.
-LIMITS = {"/api/redraw": 6, "/api/compare": 10, "/api/explain": 12, "/api/read": 12, "/api/sources": 30, "/api/speak": 90}
+LIMITS = {"/api/redraw": 6, "/api/compare": 10, "/api/explain": 12, "/api/sources": 30, "/api/speak": 90}
 _hits: defaultdict[tuple[str, str], deque[float]] = defaultdict(deque)
 _lock = threading.Lock()
 
