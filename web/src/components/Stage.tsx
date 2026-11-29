@@ -70,8 +70,8 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
     markRedraw(root, findings)
     area.current?.replaceChildren(...[...root.querySelectorAll('.is-finding path')].map(plain))
     const lungs = lungParts(root).flatMap((g) => [...g.querySelectorAll<SVGPathElement>('path')])
-    lungMask.current?.replaceChildren(...lungs.map(plain))
-    lungEdge.current?.replaceChildren(...lungs.map(plain))
+    lungMask.current?.replaceChildren(...bySide(lungs, viewBox, 'lung-whole'))
+    lungEdge.current?.replaceChildren(...bySide(lungs, viewBox, 'lung-edge'))
     setChanged(changes ? measure(lungs, viewBox, changes) : [])
   }, [redraw, findings, changes, viewBox])
 
@@ -152,18 +152,18 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
               >
                 <defs>
                   {/* F13 draws each lung between the ribs; closing the gaps gives the whole lung. */}
-                  <filter id="lung-whole" x="-10%" y="-10%" width="120%" height="120%">
-                    <feMorphology in="SourceAlpha" operator="dilate" radius="22" result="grown" />
-                    <feMorphology in="grown" operator="erode" radius="22" result="closed" />
-                    <feGaussianBlur in="closed" stdDeviation="6" result="soft" />
+                  <filter id="lung-whole" x="-25%" y="-25%" width="150%" height="150%">
+                    <feMorphology in="SourceAlpha" operator="dilate" radius="40" result="grown" />
+                    <feMorphology in="grown" operator="erode" radius="40" result="closed" />
+                    <feGaussianBlur in="closed" stdDeviation="14" result="soft" />
                     <feComponentTransfer in="soft" result="whole"><feFuncA type="discrete" tableValues="0 1" /></feComponentTransfer>
                     <feFlood floodColor="#fff" />
                     <feComposite in2="whole" operator="in" />
                   </filter>
-                  <filter id="lung-edge" x="-10%" y="-10%" width="120%" height="120%">
-                    <feMorphology in="SourceAlpha" operator="dilate" radius="22" result="grown" />
-                    <feMorphology in="grown" operator="erode" radius="22" result="closed" />
-                    <feGaussianBlur in="closed" stdDeviation="6" result="soft" />
+                  <filter id="lung-edge" x="-25%" y="-25%" width="150%" height="150%">
+                    <feMorphology in="SourceAlpha" operator="dilate" radius="40" result="grown" />
+                    <feMorphology in="grown" operator="erode" radius="40" result="closed" />
+                    <feGaussianBlur in="closed" stdDeviation="14" result="soft" />
                     <feComponentTransfer in="soft" result="whole"><feFuncA type="discrete" tableValues="0 1" /></feComponentTransfer>
                     <feMorphology in="whole" operator="dilate" radius="2.5" result="outer" />
                     <feComposite in="outer" in2="whole" operator="out" result="edge" />
@@ -171,10 +171,10 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
                     <feComposite in2="edge" operator="in" />
                   </filter>
                   <mask id="lung-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={changes.width} height={changes.height}>
-                    <g ref={lungMask} transform={lungTransform(viewBox, changes)} filter="url(#lung-whole)" />
+                    <g ref={lungMask} transform={lungTransform(viewBox, changes)} />
                   </mask>
                 </defs>
-                <g ref={lungEdge} transform={lungTransform(viewBox, changes)} filter="url(#lung-edge)" />
+                <g ref={lungEdge} transform={lungTransform(viewBox, changes)} />
                 <g mask="url(#lung-mask)">
                   {changes.layers.filter((l) => shown.includes(l.direction)).map((l, i) => {
                     const color = l.direction === 'clearer' ? '#14b8a6' : '#f4703f'
@@ -253,6 +253,20 @@ function Legend({ view, findings, shown }: { view: View; findings: Finding[]; sh
 }
 
 /** A copy of a shape with only its geometry: colour and opacity come from where it is used. */
+/**
+ * The lungs as two groups, one per side, each smoothed by `filter` on its own: smoothing both together would
+ * bridge the narrow gap between the two lung tops.
+ */
+function bySide(lungs: SVGGraphicsElement[], viewBox: string, filter: string) {
+  const mid = Number(viewBox.split(/\s+/)[2]) / 2
+  return [true, false].map((right) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    g.setAttribute('filter', `url(#${filter})`)
+    g.append(...lungs.filter((p) => { const b = p.getBBox(); return (b.x + b.width / 2 < mid) === right }).map(plain))
+    return g
+  })
+}
+
 function plain(path: Element) {
   const copy = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   copy.setAttribute('d', path.getAttribute('d') ?? '')
