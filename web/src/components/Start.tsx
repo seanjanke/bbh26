@@ -65,7 +65,7 @@ export function Start({ onSubmit, onExample }: Props) {
                 dragging ? 'border-ink bg-white/60' : 'border-white/80 bg-white/50 hover:border-white hover:bg-white/55'
               }`}
             >
-              <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-white group-hover:text-ink"><UploadIcon /></span>
+              <span className="grid size-12 place-items-center rounded-full bg-ink text-white"><UploadIcon /></span>
               <span className="mt-3 font-semibold">Drop your X‑Ray here</span>
               <span className="mt-0.5 text-sm text-ink/70">{note ?? 'PNG, JPEG or DICOM from the hospital'}</span>
             </button>
