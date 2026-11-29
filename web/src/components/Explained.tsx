@@ -14,9 +14,9 @@ export function Summary({ data, error, reading }: SummaryProps) {
   if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">Your X-Ray could not be explained: {error}</p>
   if (!data) return <SummarySkeleton />
   const topic = data.findings.find((f) => f.medical_name)
-  // Two short paragraphs read easier than one block: what was found, then the rest.
-  const split = Math.ceil(data.summary.length / 2)
-  const paragraphs = [data.summary.slice(0, split), data.summary.slice(split)].filter((p) => p.length)
+  // Short paragraphs of about four sentences read easier than one block.
+  const split = Math.ceil(data.summary.length / Math.max(1, Math.ceil(data.summary.length / 4)))
+  const paragraphs = Array.from({ length: Math.ceil(data.summary.length / split) }, (_, n) => data.summary.slice(n * split, (n + 1) * split))
 
   return (
     <div className="mx-auto max-w-[680px]">

@@ -34,8 +34,9 @@ class Explanation(BaseModel):
     is_chest_xray: bool = Field(description="True if the image is a frontal chest X-ray.")
     headline: str = Field(description="One calm sentence of at most 14 words: the main point of the report in plain words.")
     summary: list[str] = Field(description=(
-        "What the X-ray shows, told for the patient as one flowing text, split into its sentences: 3 to 6 short "
-        "sentences, most important first. Covers what is visible, where, what it may be, and what looks normal."))
+        "What the X-Ray shows, told for the patient as one flowing text, split into its sentences: 7 to 10 short "
+        "sentences, most important first. Covers what is visible and where; what it may be, and what that condition is "
+        "in plain words; how it shows on an X-Ray; what looks normal; and what usually happens next."))
     findings: list[Finding] = Field(description="Only abnormal findings with a place in the lungs. Empty if none.")
     faq: list[Answer] = Field(description="4 questions patients with the same finding often ask, with answers.")
 
@@ -54,8 +55,10 @@ Reading the image:
 Writing the headline, summary and findings:
 5. Plain words, short sentences, no jargon. If a medical word is unavoidable, explain it in the same sentence.
    Keep the tone calm and factual: no reassurance, no alarm. Do not mention a report or a radiologist.
-6. The summary reads as one text, not a list: each sentence follows on from the last. Its last sentence says that a
-   doctor will look at the X-ray together with how the person feels.
+6. The summary reads as one text, not a list: each sentence follows on from the last. Take the room to explain:
+   why the area looks white or dark on an X-Ray, what the condition it suggests is, and what a doctor usually does
+   next (for example ask about symptoms, listen to the lungs, sometimes a follow-up X-Ray). Its last sentence says
+   that a doctor will look at the X-Ray together with how the person feels.
 
 Rules for the questions (faq):
 7. Questions patients who got the same finding commonly ask about living with it: symptoms to watch for, how long
