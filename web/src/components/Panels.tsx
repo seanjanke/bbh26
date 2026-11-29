@@ -143,7 +143,6 @@ interface BigPanelProps {
 export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, error, onRetry }: BigPanelProps) {
   const [chosen, setChosen] = useState<View>('drawing')
   const view: View = changes ? chosen : 'drawing'
-  useEffect(() => { if (changes) setChosen('changes') }, [changes])
 
   // Draw a direction only where it measured as a real change in a lung; specks at the edges are exposure or breathing.
   const changed = anatomy?.changed ?? []
@@ -165,7 +164,7 @@ export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, 
       )}
 
       {/* A little wider than one of the three images above. */}
-      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.25)]">
+      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.5625)]">
         <Frame ratio={ratio}>
           {view === 'drawing' ? (
             redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
