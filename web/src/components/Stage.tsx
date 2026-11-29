@@ -2,6 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Comparison, Finding, Redraw } from '../lib/api'
 import { markRedraw } from '../lib/highlight'
+import { useSvg } from '../lib/svg'
 
 type View = 'drawing' | 'changes' | 'compare' | 'xray'
 
@@ -40,6 +41,8 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
     const a = animate(reveal, 100, { duration: 1.6, ease: [0.65, 0, 0.35, 1], delay: 0.3 })
     return () => a.stop()
   }, [redraw, reveal])
+
+  useSvg(drawing, redraw?.svg)
 
   useLayoutEffect(() => {
     if (redraw && drawing.current) markRedraw(drawing.current, findings)
@@ -113,7 +116,6 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
               ref={drawing}
               className={`drawing absolute inset-0 bg-plate ${view === 'changes' ? 'quiet' : ''}`}
               style={{ clipPath: clip }}
-              dangerouslySetInnerHTML={{ __html: redraw.svg }}
             />
             {changes && (
               <motion.svg

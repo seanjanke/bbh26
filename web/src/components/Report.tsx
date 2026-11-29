@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sources as findSources, type Explanation, type Finding, type Source } from '../lib/api'
 import { markLobes } from '../lib/highlight'
+import { useSvg } from '../lib/svg'
 
 interface Props {
   data: Explanation | null
@@ -62,10 +63,11 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function Lobes({ svg, data }: { svg: string; data: Explanation }) {
   const ref = useRef<HTMLDivElement>(null)
+  useSvg(ref, svg)
   useLayoutEffect(() => { if (ref.current) markLobes(ref.current, data.findings) }, [svg, data])
   return (
     <div className="w-28 shrink-0">
-      <div ref={ref} className="drawing aspect-square" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div ref={ref} className="drawing aspect-square" />
       <div className="mt-1 flex justify-between text-[11px] font-medium tracking-wide text-faint uppercase">
         <span>Right</span><span>Left</span>
       </div>

@@ -22,10 +22,15 @@ def cached(namespace: str, request: Any, compute: Callable[[], Any]) -> tuple[An
     path = CACHE / namespace / f"{key}.json"
     with _guard:
         lock = _locks[key]
-    with lock:
-        if path.exists():
-            return json.loads(path.read_text()), True
-        value = compute()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(value))
-        return value, False
+    try:
+        with lock:
+            if path.exists():
+                return json.loads(path.read_text()), True
+            value = compute()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value))
+            return value, False
+    finally:
+        with _guard:  # don't keep a lock per request forever; later requests find the file
+            if _locks.get(key) is lock and not lock.locked():
+                del _locks[key]
