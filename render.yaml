@@ -1,7 +1,7 @@
 # Render Blueprint: one Docker web service. Keys are set in the Render dashboard, never in the repo.
 services:
   - type: web
-    name: xplain
+    name: xplain-health
     runtime: docker
     plan: starter
     region: frankfurt

@@ -4,7 +4,7 @@
 
 <p align="center">Xplain draws what matters onto your X-Ray or scan and tells you what it means, in plain words.</p>
 
-<p align="center"><a href="https://xplain-zy7k.onrender.com"><b>Try it live at xplain-zy7k.onrender.com →</b></a></p>
+<p align="center"><a href="https://xplain-health.onrender.com"><b>Try it live at xplain-health.onrender.com →</b></a></p>
 
 <p align="center">Built at Big Berlin Hack 2026 · F13 track</p>
 
