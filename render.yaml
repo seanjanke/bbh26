@@ -6,7 +6,6 @@ services:
     plan: starter
     region: frankfurt
     healthCheckPath: /api/health
-    autoDeploy: true
     envVars:
       - key: ESPRESSO_API_KEY
         sync: false
