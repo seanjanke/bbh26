@@ -34,7 +34,7 @@ export function Report({ data, lobesSvg, error }: Props) {
       <section>
         <SectionTitle>Your report, sentence by sentence</SectionTitle>
         <ol className="space-y-3">
-          {data.sentences.map((s, i) => <SentenceCard key={i} plain={s.plain} original={s.original} terms={data.terms} />)}
+          {data.sentences.map((s, i) => <SentenceCard key={i} plain={s.plain} original={s.original} kind={s.kind} terms={data.terms} />)}
         </ol>
       </section>
 
@@ -69,11 +69,25 @@ function Lobes({ svg, data }: { svg: string; data: Explanation }) {
   )
 }
 
-function SentenceCard({ plain, original, terms }: { plain: string; original: string; terms: Explanation['terms'] }) {
+const KIND = {
+  finding: { label: 'Finding', dot: 'bg-accent', text: 'text-accent' },
+  normal: { label: 'Normal', dot: 'bg-[#2f9e6e]', text: 'text-[#2f9e6e]' },
+  other: null,
+} as const
+
+function SentenceCard({ plain, original, kind, terms }: {
+  plain: string; original: string; kind: keyof typeof KIND; terms: Explanation['terms']
+}) {
   const [open, setOpen] = useState<string | null>(null)
   const active = terms.find((t) => t.term === open)
+  const tag = KIND[kind]
   return (
     <li className="rounded-2xl border border-line bg-card px-5 py-4">
+      {tag && (
+        <div className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase ${tag.text}`}>
+          <span className={`size-1.5 rounded-full ${tag.dot}`} />{tag.label}
+        </div>
+      )}
       <p className="text-[16px] leading-relaxed">{plain}</p>
       <p className="mt-2 text-sm leading-relaxed text-faint">
         <Highlighted text={original} terms={terms} open={open} onToggle={(t) => setOpen(open === t ? null : t)} />

@@ -78,8 +78,8 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
         ref={frame}
         onPointerDown={drag}
         onPointerMove={drag}
-        className={`relative w-full overflow-hidden rounded-2xl bg-stage select-none ${view === 'compare' ? 'cursor-ew-resize' : ''}`}
-        style={{ aspectRatio: ratio }}
+        className={`relative mx-auto overflow-hidden rounded-2xl bg-stage select-none ${view === 'compare' ? 'cursor-ew-resize' : ''}`}
+        style={{ aspectRatio: ratio, width: `min(100%, calc((100vh - 300px) * ${ratio}))` }}
       >
         <img
           src={redraw?.image ?? imageUrl}
@@ -124,7 +124,7 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
               >
                 <defs><clipPath id="lung-clip" /></defs>
                 <g clipPath="url(#lung-clip)">
-                  {changes.layers.filter((l) => l.level >= 2).map((l, i) => (
+                  {changes.layers.filter((l) => l.level >= (l.direction === 'denser' ? 3 : 2)).map((l, i) => (
                     <path key={i} d={l.d} fillRule="evenodd" fill={l.direction === 'clearer' ? '#14b8a6' : '#f2643a'} fillOpacity={0.45 + 0.2 * (l.level - 2)} />
                   ))}
                 </g>
@@ -145,7 +145,7 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
                 onClick={() => choose(v)}
                 className={`rounded-full px-4 py-1.5 transition-colors ${view === v ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
               >
-                {{ drawing: 'Drawing', changes: 'Changes', compare: 'Compare', xray: 'X-ray' }[v]}
+                {{ drawing: 'Drawing', changes: 'Changes', compare: 'Side by side', xray: 'X-ray' }[v]}
               </button>
             ))}
           </div>

@@ -5,7 +5,7 @@ export type Zone = 'upper' | 'middle' | 'lower' | 'none'
 export interface Finding { title: string; side: Side; lobe: Lobe; zone: Zone; plain: string }
 export interface Explanation {
   headline: string
-  sentences: { original: string; plain: string }[]
+  sentences: { original: string; plain: string; kind: 'finding' | 'normal' | 'other' }[]
   terms: { term: string; plain: string }[]
   findings: Finding[]
   questions: string[]

@@ -114,7 +114,7 @@ export default function App() {
                     onClick={() => (current.example ? compareExample() : secondInput.current?.click())}
                     className="h-10 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
                   >
-                    {comparing ? 'Comparing…' : current.example ? 'Compare' : 'Add X-ray'}
+                    {comparing ? 'Comparing…' : current.example ? 'Show changes' : 'Add X-ray'}
                   </button>
                   <input ref={secondInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => compareWith(e.target.files?.[0])} />
                 </div>

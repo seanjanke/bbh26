@@ -17,6 +17,8 @@ Lobe = Literal["upper", "middle", "lower", "lingula", "whole", "none"]
 class Sentence(BaseModel):
     original: str = Field(description="One sentence of the report, copied exactly.")
     plain: str = Field(description="The same sentence in plain words a 12-year-old understands.")
+    kind: Literal["finding", "normal", "other"] = Field(
+        description="finding: something abnormal. normal: the report says this part looks normal. other: technique, advice, follow-up.")
 
 
 class Term(BaseModel):
@@ -33,7 +35,7 @@ class Finding(BaseModel):
 
 
 class Explanation(BaseModel):
-    headline: str = Field(description="One calm sentence: the main point of the report in plain words.")
+    headline: str = Field(description="One calm sentence of at most 14 words: the main point of the report in plain words.")
     sentences: list[Sentence]
     terms: list[Term]
     findings: list[Finding] = Field(description="Only abnormal findings with a place in the lungs. Empty if none.")
@@ -69,4 +71,5 @@ def explain(report: str, language: str = "en") -> tuple[dict, bool]:
         )
         return Explanation.model_validate_json(response.text).model_dump()
 
-    return cached("explain", {"model": GEMINI_MODEL, "system": SYSTEM, "report": report.strip(), "language": language}, compute)
+    key = {"model": GEMINI_MODEL, "system": SYSTEM, "schema": Explanation.model_json_schema(), "report": report.strip(), "language": language}
+    return cached("explain", key, compute)
