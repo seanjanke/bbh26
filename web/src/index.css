@@ -26,6 +26,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Tailwind v4 leaves buttons with the arrow cursor; everything clickable gets the hand. */
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+
 /* F13 drawings inserted as markup: scale to the container. */
 .drawing svg { width: 100%; height: 100%; display: block; }
 
