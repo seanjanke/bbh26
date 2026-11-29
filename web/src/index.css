@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #101318;
+  --color-muted: #5d6573;
+  --color-faint: #9aa1ad;
+  --color-line: #e7e4dd;
+  --color-paper: #f6f4ef;
+  --color-card: #ffffff;
+  --color-stage: #0c0e12;
+  --color-plate: #f1efe9;
+  --color-accent: #f2643a;
+  --color-accent-soft: #fde8df;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* F13 drawings inserted as markup: scale to the container. */
+.drawing svg { width: 100%; height: 100%; display: block; }
+
+/* The finding, drawn onto the patient's own redraw and onto the lobe diagram. */
+.drawing [data-part].is-finding path {
+  fill: var(--color-accent) !important;
+  animation: finding-pulse 2.4s ease-in-out infinite;
+}
+.drawing [data-part].is-dim path { fill: #d9d6cf !important; }
+.drawing [data-part] path { transition: fill 400ms ease; }
+
+@keyframes finding-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
+
+@keyframes scan {
+  0% { transform: translateY(-10%); }
+  100% { transform: translateY(1000%); }
+}
