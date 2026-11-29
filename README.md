@@ -123,6 +123,8 @@ You need Python 3.12 with [uv](https://docs.astral.sh/uv/), and Node 22 or newer
 
 The Vite dev server forwards `/api` to port 8000. For production, run `npm run build` in `web/` and start the API: it serves the built frontend from `web/dist` on the same port.
 
+**Deploy:** the [`Dockerfile`](Dockerfile) builds the frontend and the API into one image, and [`render.yaml`](render.yaml) deploys it on Render. The image ships the example's model results from `api/seed-cache`, so the example opens instantly without spending credits.
+
 <details>
 <summary><b>API endpoints</b></summary>
 

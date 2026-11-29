@@ -55,8 +55,15 @@ def _allowed(client: str, path: str) -> bool:
         return True
 
 
+def client_ip(request: Request) -> str:
+    """The visitor's address behind Render's proxy (Cloudflare in front of it), or the direct peer locally."""
+    h = request.headers
+    forwarded = h.get("x-forwarded-for", "").split(",")[0].strip()
+    return h.get("true-client-ip") or h.get("cf-connecting-ip") or forwarded or (request.client.host if request.client else "unknown")
+
+
 async def guard(request: Request, call_next):
-    client = request.headers.get("fly-client-ip") or (request.client.host if request.client else "unknown")
+    client = client_ip(request)
     if request.method == "POST" and not _allowed(client, request.url.path):
         response = JSONResponse({"detail": "Too many requests. Please wait a minute."}, status_code=429)
     else:
