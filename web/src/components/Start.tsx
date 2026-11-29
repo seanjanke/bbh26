@@ -41,10 +41,10 @@ export function Start({ onSubmit, onExample }: Props) {
 
         <main className="relative flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center sm:pb-28">
           <h1 className="max-w-3xl text-[44px] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-[70px]">{TITLE}</h1>
-          <p className="mt-5 max-w-xl text-[18px] leading-relaxed text-balance text-ink/70 sm:text-[19px]">{SLOGAN}</p>
+          <p className="mt-3.5 max-w-xl text-[18px] sm:mt-5 leading-relaxed text-balance text-ink/70 sm:text-[19px]">{SLOGAN}</p>
 
           {/* Phone */}
-          <div className="mt-9 flex w-full max-w-xs flex-col gap-3 sm:hidden">
+          <div className="mt-7 flex w-full max-w-xs flex-col gap-2.5 sm:hidden">
             <button type="button" onClick={open} className="flex h-13 items-center justify-center gap-2.5 rounded-full bg-ink px-6 font-semibold text-white active:scale-[0.99]">
               <UploadIcon /> Upload your X‑Ray
             </button>
@@ -61,15 +61,19 @@ export function Start({ onSubmit, onExample }: Props) {
               aria-label="Choose your X‑Ray"
               onClick={open}
               {...drop}
-              className={`group mt-12 flex w-full flex-col items-center rounded-[28px] border-2 border-dashed px-6 py-12 backdrop-blur-md transition-colors duration-200 ${
-                dragging ? 'border-accent bg-white/85' : 'border-white bg-white/45 hover:bg-white/60'
-              }`}
+              className="group mt-12 w-full rounded-[30px] bg-white p-2 shadow-[0_24px_60px_-24px_rgb(16_86_180/0.55)] transition-transform duration-200 hover:-translate-y-0.5"
             >
-              <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-accent"><UploadIcon /></span>
-              <span className="mt-3 font-semibold">Drop your X‑Ray here</span>
-              <span className="mt-0.5 text-sm text-ink/60">{note ?? 'PNG, JPEG or DICOM from the hospital'}</span>
+              <span
+                className={`flex flex-col items-center rounded-[22px] border-2 border-dashed px-6 py-11 transition-colors duration-200 ${
+                  dragging ? 'border-accent bg-accent-soft' : 'border-accent/35 group-hover:border-accent/70 group-hover:bg-accent-soft/40'
+                }`}
+              >
+                <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-accent"><UploadIcon /></span>
+                <span className="mt-3 font-semibold">Drop your X‑Ray here</span>
+                <span className="mt-0.5 text-sm text-muted">{note ?? 'PNG, JPEG or DICOM from the hospital'}</span>
+              </span>
             </button>
-            <button type="button" onClick={onExample} className="mt-5 flex h-11 items-center rounded-full bg-white/70 px-6 font-semibold text-ink ring-1 ring-white backdrop-blur-md transition-colors hover:bg-white">
+            <button type="button" onClick={onExample} className="mt-5 flex h-11 items-center rounded-full bg-white px-6 font-semibold text-ink shadow-[0_12px_30px_-14px_rgb(16_86_180/0.6)] transition-transform hover:-translate-y-0.5">
               Try an example
             </button>
           </div>
