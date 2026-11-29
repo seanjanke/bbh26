@@ -40,7 +40,9 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 
 **📚 Sources you can trust.** Tavily finds patient-information pages about the finding, only from an allow-list of trusted sites such as the NHS, MedlinePlus and RadiologyInfo.
 
-**🧊 Your chest in 3D, to explore.** F13's drawing splits into layers (spine, lungs, ribs, shoulders) that float apart and tilt as you move your pointer, or as you tilt your phone. Tap any part, a lung, a rib, the collarbone, and Xplain tells you in plain words what it is and what to look for on an X-Ray. Tap the finding and it explains that.
+**👆 Tap any part to learn what it is.** Every shape in F13's drawing of your chest knows what it is. Tap a lung, a rib, your collarbone or your spine, on your phone or with your mouse, and it lights up with a short card in plain words: what the part is, and what a doctor looks for there on an X-Ray. Tap the finding, and Xplain explains that. You learn to read your own X-Ray by touching it, instead of staring at grey shapes.
+
+**🧊 Your chest in 3D.** F13's drawing splits into layers (spine, lungs, ribs, shoulders) that float apart and tilt as you move your pointer, with the finding lit up in place.
 
 **❓ The questions you'd ask anyway.** What could this be? Is it serious? When should I see a doctor sooner? Answered in general terms, with the warning signs to watch for. No medicines, no doses.
 
@@ -67,7 +69,8 @@ Want to see it? **Try an example** on the start page loads a synthetic X-Ray wit
 | **Measuring the change** | The aligned images are subtracted and smoothed. Areas that got whiter count as denser, areas that got darker as clearer. The gaps the ribs leave are closed, small specks are dropped, and only changes inside F13's lungs that cover more than 3 % of a lung are shown. |
 | **Sources** | Tavily search, limited to an allow-list of trusted health and radiology sites. |
 | **Voice** | Gradium text-to-speech, one request per sentence so the page can highlight the sentence being spoken. |
-| **3D drawing** | F13's parts are grouped into layers and stacked with CSS 3D transforms that follow the pointer, or the phone's orientation sensor on mobile (iOS asks for permission once, on the first tap). Every shape knows which part F13 named it; a tap on it lights up the whole part in all layers and shows a short plain-words card. Lungs are found by colour, because F13 sometimes names them "rib". Flat for people who prefer reduced motion. |
+| **3D drawing** | F13's parts are grouped into layers and stacked with CSS 3D transforms that follow the pointer. Flat on touch screens and for people who prefer reduced motion. |
+| **Tap to explain** | Each of F13's named parts (lung, rib, vertebra, clavicle, scapula, sternum, heart, diaphragm and more) is matched to a short plain-words card. A tap lights up the whole part in every layer: both halves of a lung, all the vertebrae, or a single rib. Lungs are found by colour, because F13 sometimes names them "rib". |
 | **Stack** | FastAPI (Python) and React 19 with Vite, Tailwind CSS and Motion. |
 | **Speed and cost** | Every model call is cached on disk by a hash of its input and prompt, so the example opens instantly and the same upload never spends credits twice. |
 | **Safety** | API keys stay on the server. Uploads are size-limited and must decode as an image. Endpoints that call paid models are rate-limited per client, and every response carries a strict Content Security Policy and security headers. |

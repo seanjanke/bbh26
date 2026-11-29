@@ -29,7 +29,6 @@ export function Start({ onSubmit, onExample }: Props) {
 
         <button
           type="button"
-          data-picks-file
           aria-label="Choose your chest X-Ray"
           onClick={() => input.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}

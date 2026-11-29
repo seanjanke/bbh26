@@ -127,7 +127,6 @@ function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; o
     <>
       <button
         type="button"
-        data-picks-file
         onClick={() => input.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
@@ -157,7 +156,7 @@ interface BigPanelProps {
   onRetry: () => void
 }
 
-/** One large image: F13's drawing of this chest, in layers that tilt with the pointer (or the phone). Tap a part to
+/** One large image: F13's drawing of this chest, in layers that tilt with the pointer. Tap a part to
  *  see what it is. */
 export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: BigPanelProps) {
   const [pick, setPick] = useState<Pick | null>(null)

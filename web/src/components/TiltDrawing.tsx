@@ -2,7 +2,6 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } fro
 import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import type { Finding } from '../lib/api'
 import { lungParts, markRedraw } from '../lib/highlight'
-import { followTilt } from '../lib/motion'
 import { kindOf, type Kind, type Side } from '../lib/parts'
 import { useSvg } from '../lib/svg'
 
@@ -108,9 +107,6 @@ export function TiltDrawing({ svg, findings, picked = null, onPick, className = 
       el?.querySelectorAll('[data-group]').forEach((g) => g.classList.toggle('is-picked', g.getAttribute('data-group') === picked))
     }
   }, [picked, svg, findings])
-
-  // On a phone, tilting the phone tilts the drawing; the drawing stays put in space as the phone turns.
-  useEffect(() => (flat ? undefined : followTilt((x, y) => { pointerX.set(-x); pointerY.set(-y) })), [flat, pointerX, pointerY])
 
   function onClick(e: MouseEvent<HTMLDivElement>) {
     if (!onPick) return
