@@ -101,7 +101,7 @@ export function TiltDrawing({ svg, findings, className = '' }: Props) {
 
       <motion.div
         role="img"
-        aria-label="Your X-ray, redrawn by F13 in layers"
+        aria-label="Your X-Ray, redrawn by F13 in layers"
         className="absolute inset-0"
         style={flat ? undefined : { rotateX, rotateY, transformStyle: 'preserve-3d' }}
       >
@@ -122,7 +122,7 @@ interface LayerProps {
 
 /**
  * One layer, pushed toward the viewer by `index` gaps. Perspective makes nearer layers look larger; the scale
- * cancels that exactly, so the stack lines up with the X-ray when flat and only parts when tilted.
+ * cancels that exactly, so the stack lines up with the X-Ray when flat and only parts when tilted.
  */
 function Layer({ index, flat, isFinding, ref }: LayerProps) {
   const z = GAP * index

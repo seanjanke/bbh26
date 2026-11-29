@@ -80,11 +80,11 @@ def explain(image: UploadFile = File(...)):
     data = read_image(image)
     mime = kind(data)
     if not mime:
-        raise HTTPException(400, "Please upload a PNG, JPEG or WebP image of your X-ray.")
+        raise HTTPException(400, "Please upload a PNG, JPEG or WebP image of your X-Ray.")
     try:
         result, was_cached = explainer.explain(data, mime)
     except explainer.NotAChestXray:
-        raise HTTPException(422, "This does not look like a chest X-ray.")
+        raise HTTPException(422, "This does not look like a chest X-Ray.")
     except Exception as e:
         raise failed("Gemini", e)
     return {**result, "cached": was_cached}

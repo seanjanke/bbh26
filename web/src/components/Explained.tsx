@@ -11,9 +11,9 @@ interface SummaryProps {
   reading: number
 }
 
-/** The report retold as one plain text, what changed since the earlier X-ray, and where to read more. */
+/** The report retold as one plain text, what changed since the earlier X-Ray, and where to read more. */
 export function Summary({ data, error, changed, reading }: SummaryProps) {
-  if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">The report could not be explained: {error}</p>
+  if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">Your X-Ray could not be explained: {error}</p>
   if (!data) return <SummarySkeleton />
   const topics = unique(data.findings)
 

@@ -14,7 +14,7 @@ function boxes(root: Element, selector: string) {
 
 /**
  * The lung shapes of a redraw. F13 draws lung tissue as dark grey shapes between the ribs, but does not always name
- * them "lung" (on some X-rays most are named "rib"). So: anything named lung, plus any dark grey shape that is not
+ * them "lung" (on some X-Rays most are named "rib"). So: anything named lung, plus any dark grey shape that is not
  * a backdrop. Bones are drawn light, so they never match.
  */
 export function lungParts(root: Element): SVGGraphicsElement[] {

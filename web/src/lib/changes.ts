@@ -7,7 +7,7 @@ const W = 256 // measuring resolution: plenty for a percentage
 const MIN_SHARE = 0.03 // below this, a change is more likely exposure or position than the lung
 
 /**
- * How much of each lung changed. The lungs are the shapes F13 named "lung" on the current X-ray (patient's right is
+ * How much of each lung changed. The lungs are the shapes F13 named "lung" on the current X-Ray (patient's right is
  * image left); the changes are the measured regions. Both are rasterised, the lung gaps between ribs are closed,
  * and we count pixels. A share of area on the image, not a clinical measurement.
  */

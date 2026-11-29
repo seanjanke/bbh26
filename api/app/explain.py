@@ -66,7 +66,7 @@ Rules for the questions (faq):
    Where it matters, say which warning signs need a doctor quickly (for example trouble breathing, chest pain).
 9. If the X-ray looks normal, ask and answer questions about the exam and the result instead.
 
-Write in English.
+Write in English. Always spell it "X-Ray", with a capital R.
 """
 
 

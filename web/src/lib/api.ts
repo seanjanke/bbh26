@@ -33,7 +33,7 @@ export function explain(image: Blob): Promise<Explanation> {
 export interface ChangeLayer { direction: 'clearer' | 'denser'; level: number; d: string }
 export interface Comparison { width: number; height: number; alignment: number; layers: ChangeLayer[] }
 
-/** What changed in the current X-ray since the earlier one; measured in the current X-ray's frame. */
+/** What changed in the current X-Ray since the earlier one; measured in the current X-Ray's frame. */
 export function compare(current: Blob, earlier: Blob): Promise<Comparison> {
   const form = new FormData()
   form.append('current', current)

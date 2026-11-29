@@ -10,7 +10,7 @@ function useSvgId(name: string) {
   return `${name}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 }
 
-/** The finding on the real X-ray: its rib-separated lung shapes merged into one area with a clear edge. */
+/** The finding on the real X-Ray: its rib-separated lung shapes merged into one area with a clear edge. */
 export function FindingOverlay({ viewBox, paths }: { viewBox: string; paths: string[] }) {
   const id = useSvgId('finding')
   return (
@@ -35,7 +35,7 @@ export function FindingOverlay({ viewBox, paths }: { viewBox: string; paths: str
   )
 }
 
-/** What changed since the earlier X-ray, drawn inside the lungs, with the lungs outlined for orientation. */
+/** What changed since the earlier X-Ray, drawn inside the lungs, with the lungs outlined for orientation. */
 export function ChangesOverlay({ viewBox, lungs, changes, shown }: {
   viewBox: string; lungs: LungShape[]; changes: Comparison; shown: string[]
 }) {

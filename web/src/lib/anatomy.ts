@@ -13,7 +13,7 @@ export interface Anatomy {
   finding: string[]
   /** All lung shapes, with the patient's side (patient right is image left). */
   lungs: LungShape[]
-  /** How much of each lung changed since the earlier X-ray. Empty without a comparison. */
+  /** How much of each lung changed since the earlier X-Ray. Empty without a comparison. */
   changed: LungChange[]
 }
 
