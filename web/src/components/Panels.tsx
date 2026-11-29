@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ACCEPT, nb, toImage, type Comparison, type Finding, type Redraw } from '../lib/api'
 import type { Anatomy } from '../lib/anatomy'
 import { ChangesOverlay, FindingOverlay, Scanning } from './Overlays'
-import { card } from '../lib/parts'
+import { card, type Kind } from '../lib/parts'
 import { TiltDrawing, type Pick } from './TiltDrawing'
 
 /** A film-shaped frame. All panels share the current X‑Ray's proportions, so the three line up. */
@@ -156,6 +156,17 @@ interface BigPanelProps {
   onRetry: () => void
 }
 
+const SIZERS: Kind[] = ['lung', 'heart', 'spine', 'rib', 'cartilage', 'collarbone', 'shoulder-blade', 'arm', 'breastbone', 'diaphragm']
+
+function PartCard({ title, text }: { title: string; text: string }) {
+  return (
+    <>
+      <p className="text-[19px] font-semibold tracking-[-0.01em]">{nb(title)}</p>
+      <p className="mt-2 leading-relaxed text-balance text-muted">{nb(text)}</p>
+    </>
+  )
+}
+
 /** One large image: F13's drawing of this chest, in layers that tilt with the pointer. Tap a part to
  *  see what it is. */
 export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: BigPanelProps) {
@@ -180,19 +191,25 @@ export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: 
         )}
       </Frame>
       {redraw && (
-        <div className="mx-auto mt-8 max-w-md text-center" aria-live="polite">
-          <AnimatePresence mode="wait" initial={false}>
-            {info ? (
-              <motion.div key={pick!.group} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
-                <p className="text-[19px] font-semibold tracking-[-0.01em]">{nb(info.title)}</p>
-                <p className="mt-2 leading-relaxed text-balance text-muted">{nb(info.text)}</p>
-              </motion.div>
-            ) : (
-              <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="text-muted">
-                Tap any part of the drawing to see what it is.
-              </motion.p>
-            )}
-          </AnimatePresence>
+        // Every card is laid out invisibly in the same cell, so the space is always as tall as the longest one and
+        // the page below never moves when a part is tapped.
+        <div className="mx-auto mt-8 grid max-w-md text-center">
+          {[...SIZERS.map((k) => card(k, 'right', '')), { title: finding?.title ?? '', text: finding?.plain ?? '' }].map((c, i) => (
+            <div key={i} aria-hidden className="invisible [grid-area:1/1]"><PartCard {...c} /></div>
+          ))}
+          <div className="[grid-area:1/1]" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              {info ? (
+                <motion.div key={pick!.group} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
+                  <PartCard {...info} />
+                </motion.div>
+              ) : (
+                <motion.p key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="text-muted">
+                  Tap any part of the drawing to see what it is.
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       )}
     </div>
