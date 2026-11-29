@@ -107,7 +107,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mt-16">
+        <div className="mt-20">
           <ThreeUp
             ratio={ratio}
             imageUrl={current.imageUrl}
@@ -124,11 +124,11 @@ export default function App() {
           />
         </div>
 
-        <div className="mt-24">
+        <div className="mt-32">
           <Summary data={explanation} error={explainError} reading={narrator.index - 1} />
         </div>
 
-        <div className="mt-32">
+        <div className="mt-40">
           <BigPanel
             ratio={ratio}
             imageUrl={current.imageUrl}
@@ -139,7 +139,7 @@ export default function App() {
           />
         </div>
 
-        <div className="mt-32">
+        <div className="mt-40">
           <Questions data={explanation} />
         </div>
       </main>
