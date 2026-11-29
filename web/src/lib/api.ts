@@ -2,7 +2,7 @@ export type Side = 'right' | 'left' | 'both' | 'none'
 export type Lobe = 'upper' | 'middle' | 'lower' | 'lingula' | 'whole' | 'none'
 export type Zone = 'upper' | 'middle' | 'lower' | 'none'
 
-export interface Finding { title: string; side: Side; lobe: Lobe; zone: Zone; plain: string }
+export interface Finding { title: string; side: Side; lobe: Lobe; zone: Zone; plain: string; medical_name: string; medical_name_local: string }
 export interface Explanation {
   headline: string
   sentences: { original: string; plain: string; kind: 'finding' | 'normal' | 'other' }[]
@@ -57,3 +57,26 @@ export const LANGUAGES: { code: string; label: string }[] = [
   { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
 ]
+
+/** Languages Gradium can speak. The listen button is hidden for the others. */
+export const VOICE_LANGUAGES = ['en', 'de', 'fr', 'es']
+
+export async function speak(text: string, language: string): Promise<Blob> {
+  const res = await fetch('/api/speak', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  })
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail ?? `Speech failed (${res.status})`)
+  return res.blob()
+}
+
+export interface Source { title: string; url: string; site: string }
+
+export function sources(topic: string, language: string): Promise<{ sources: Source[] }> {
+  return call('/api/sources', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic, language }),
+  })
+}

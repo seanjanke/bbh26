@@ -4,13 +4,15 @@ import base64
 import hashlib
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import compare as comparer
 from . import explain as explainer
 from . import f13
+from . import sources as sourcer
+from . import voice
 from .cache import cached
 from .config import ASSETS, ROOT
 from .svgparts import parts, tag_parts
@@ -73,6 +75,44 @@ def compare(first: UploadFile = File(...), second: UploadFile = File(...)):
     except Exception:
         raise HTTPException(400, "These two images could not be compared.")
     return result
+
+
+class SpeakRequest(BaseModel):
+    text: str
+    language: str = "en"
+
+
+@app.post("/api/speak")
+def speak(req: SpeakRequest):
+    text = req.text.strip()
+    if not text or len(text) > 1200:
+        raise HTTPException(400, "Text must be 1 to 1,200 characters.")
+    try:
+        audio, was_cached = voice.speak(text, req.language)
+    except voice.VoiceError as e:
+        raise HTTPException(502, str(e))
+    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "max-age=86400", "X-Cached": str(was_cached).lower()})
+
+
+@app.get("/api/voices")
+def voices():
+    return {"languages": list(voice.VOICES)}
+
+
+class SourcesRequest(BaseModel):
+    topic: str
+    language: str = "en"
+
+
+@app.post("/api/sources")
+def sources(req: SourcesRequest):
+    if not req.topic.strip() or len(req.topic) > 200:
+        raise HTTPException(400, "Topic must be 1 to 200 characters.")
+    try:
+        found, was_cached = sourcer.find(req.topic.strip(), req.language)
+    except sourcer.SourcesError as e:
+        raise HTTPException(502, str(e))
+    return {"sources": found, "cached": was_cached}
 
 
 @app.get("/api/health")

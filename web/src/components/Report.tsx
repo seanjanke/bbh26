@@ -1,14 +1,17 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import type { Explanation } from '../lib/api'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { sources as findSources, type Explanation, type Finding, type Source } from '../lib/api'
 import { markLobes } from '../lib/highlight'
 
 interface Props {
   data: Explanation | null
   lobesSvg: string | null
   error: string | null
+  language: string
+  /** Index of the sentence being read aloud, or -1. */
+  reading: number
 }
 
-export function Report({ data, lobesSvg, error }: Props) {
+export function Report({ data, lobesSvg, error, language, reading }: Props) {
   if (error) return <p className="rounded-2xl bg-card p-5 text-muted">The report could not be explained: {error}</p>
   if (!data) return <ReportSkeleton />
 
@@ -24,6 +27,7 @@ export function Report({ data, lobesSvg, error }: Props) {
                 <div key={i}>
                   <div className="font-semibold">{f.title}</div>
                   <p className="mt-1 text-[15px] leading-relaxed text-muted">{f.plain}</p>
+                  <Sources finding={f} language={language} />
                 </div>
               ))}
             </div>
@@ -34,7 +38,7 @@ export function Report({ data, lobesSvg, error }: Props) {
       <section>
         <SectionTitle>Your report, sentence by sentence</SectionTitle>
         <ol className="space-y-3">
-          {data.sentences.map((s, i) => <SentenceCard key={i} plain={s.plain} original={s.original} kind={s.kind} terms={data.terms} />)}
+          {data.sentences.map((s, i) => <SentenceCard key={i} plain={s.plain} original={s.original} kind={s.kind} terms={data.terms} reading={reading === i} />)}
         </ol>
       </section>
 
@@ -75,14 +79,16 @@ const KIND = {
   other: null,
 } as const
 
-function SentenceCard({ plain, original, kind, terms }: {
-  plain: string; original: string; kind: keyof typeof KIND; terms: Explanation['terms']
+function SentenceCard({ plain, original, kind, terms, reading }: {
+  plain: string; original: string; kind: keyof typeof KIND; terms: Explanation['terms']; reading: boolean
 }) {
   const [open, setOpen] = useState<string | null>(null)
+  const ref = useRef<HTMLLIElement>(null)
   const active = terms.find((t) => t.term === open)
   const tag = KIND[kind]
+  useEffect(() => { if (reading) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [reading])
   return (
-    <li className="rounded-2xl border border-line bg-card px-5 py-4">
+    <li ref={ref} className={`rounded-2xl border bg-card px-5 py-4 transition-[border-color,box-shadow] duration-300 ${reading ? 'border-accent shadow-[0_0_0_3px_var(--color-accent-soft)]' : 'border-line'}`}>
       {tag && (
         <div className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase ${tag.text}`}>
           <span className={`size-1.5 rounded-full ${tag.dot}`} />{tag.label}
@@ -127,6 +133,31 @@ function Highlighted({ text, terms, open, onToggle }: {
         )
       })}
     </>
+  )
+}
+
+/** Trusted patient-information pages about the finding, found with Tavily. */
+function Sources({ finding, language }: { finding: Finding; language: string }) {
+  const [list, setList] = useState<Source[] | null>(null)
+  const topic = (language === 'de' ? finding.medical_name_local : finding.medical_name) || finding.medical_name
+  useEffect(() => {
+    let live = true
+    setList(null)
+    if (topic) findSources(topic, language).then((r) => live && setList(r.sources)).catch(() => live && setList([]))
+    return () => { live = false }
+  }, [topic, language])
+  if (!list?.length) return null
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {list.map((s) => (
+        <a key={s.url} href={s.url} target="_blank" rel="noreferrer"
+          className="group flex max-w-full items-center gap-1.5 rounded-full border border-line px-3 py-1 text-[13px] text-muted transition-colors hover:border-ink/20 hover:text-ink">
+          <span className="shrink-0 font-semibold whitespace-nowrap text-ink">{s.site}</span>
+          <span className="truncate">{s.title}</span>
+          <svg viewBox="0 0 12 12" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden><path d="M4 2h6v6M10 2 3 9" /></svg>
+        </a>
+      ))}
+    </div>
   )
 }
 

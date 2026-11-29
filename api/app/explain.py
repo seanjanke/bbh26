@@ -32,6 +32,8 @@ class Finding(BaseModel):
     lobe: Lobe = Field(description="Lobe the report names. 'none' if the report gives no lobe.")
     zone: Literal["upper", "middle", "lower", "none"] = Field(description="Height in the lung: from the lobe or the report's words.")
     plain: str = Field(description="One or two sentences: what the radiologist saw there, in plain words.")
+    medical_name: str = Field(description="The condition or finding as the report names it, in English, e.g. 'pneumonia' or 'lung consolidation'. Used to look up trusted sources.")
+    medical_name_local: str = Field(description="The same name as a patient would search for it in the language given, e.g. 'Lungenentzündung' for German.")
 
 
 class Explanation(BaseModel):

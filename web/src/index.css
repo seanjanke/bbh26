@@ -44,3 +44,5 @@ body {
   0% { transform: translateY(-10%); }
   100% { transform: translateY(1000%); }
 }
+
+@keyframes bars { 0%, 100% { height: 30%; } 50% { height: 100%; } }
