@@ -1,32 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Report } from './components/Report'
-import { Stage } from './components/Stage'
+import { Questions, Summary } from './components/Explained'
+import { BigPanel, ThreeUp } from './components/Panels'
 import { ThemeToggle } from './components/ThemeToggle'
 import { Start } from './components/Start'
-import { compare, explain, readReport, LANGUAGES, lobes, redraw, VOICE_LANGUAGES, type Comparison, type Explanation, type Redraw } from './lib/api'
+import { compare, explain, readReport, LANGUAGES, redraw, VOICE_LANGUAGES, type Comparison, type Explanation, type Redraw } from './lib/api'
+import { useAnatomy } from './lib/anatomy'
 import { useNarrator, type NarratorState } from './lib/narrator'
 
-interface Case { image: Blob; imageUrl: string; report: Blob; example: boolean }
+interface Case { id: number; image: Blob; imageUrl: string; report: Blob; example: boolean }
 
 export default function App() {
   const [current, setCurrent] = useState<Case | null>(null)
+  const [ratio, setRatio] = useState(1200 / 973)
   const [language, setLanguage] = useState('en')
   const [drawing, setDrawing] = useState<Redraw | null>(null)
   const [drawingError, setDrawingError] = useState<string | null>(null)
   const [reportText, setReportText] = useState<string | null>(null)
   const [explanation, setExplanation] = useState<Explanation | null>(null)
   const [explainError, setExplainError] = useState<string | null>(null)
-  const [lobesSvg, setLobesSvg] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [earlierUrl, setEarlierUrl] = useState<string | null>(null)
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [comparing, setComparing] = useState(false)
   const [compareError, setCompareError] = useState<string | null>(null)
-  const secondInput = useRef<HTMLInputElement>(null)
-  const script = useMemo(() => explanation ? [explanation.headline, ...explanation.sentences.map((s) => s.plain)] : [], [explanation])
+  const caseId = useRef(0)
+  const findings = useMemo(() => explanation?.findings ?? [], [explanation])
+  const { host, anatomy } = useAnatomy(drawing, findings, comparison)
+  const script = useMemo(() => explanation ? [explanation.headline, ...explanation.summary] : [], [explanation])
   const narrator = useNarrator(script, language)
   const canListen = !!explanation && VOICE_LANGUAGES.includes(language)
-
-  useEffect(() => { lobes().then((l) => setLobesSvg(l.svg)).catch(() => {}) }, [])
 
   // F13 redraws the X-ray; it does not depend on the language.
   useEffect(() => {
@@ -54,42 +56,54 @@ export default function App() {
   }, [reportText, language])
 
   function start(image: Blob, report: Blob, example = false) {
-    setCurrent({ image, report, example, imageUrl: URL.createObjectURL(image) })
+    const id = ++caseId.current
+    const imageUrl = URL.createObjectURL(image)
+    setCurrent({ id, image, report, example, imageUrl })
     setReportText(null); setExplanation(null); setExplainError(null)
-    setComparison(null); setCompareError(null)
+    setEarlierUrl(null); setComparison(null); setCompareError(null); setComparing(false)
+    const img = new Image()
+    img.onload = () => caseId.current === id && setRatio(img.naturalWidth / img.naturalHeight)
+    img.src = imageUrl
     window.scrollTo(0, 0)
+    return id
   }
 
-  async function compareWith(earlier: Blob | undefined) {
-    if (!current || !earlier) return
-    setComparing(true); setCompareError(null)
-    try { setComparison(await compare(current.image, earlier)) }
-    catch (e) { setCompareError((e as Error).message) }
-    finally { setComparing(false) }
+  /** What changed in the lungs between an earlier X-ray of the same chest and this one. */
+  async function compareWith(id: number, image: Blob, earlier: Blob) {
+    setEarlierUrl(URL.createObjectURL(earlier))
+    setComparing(true); setCompareError(null); setComparison(null)
+    try {
+      const result = await compare(image, earlier)
+      if (caseId.current === id) setComparison(result)
+    } catch (e) {
+      if (caseId.current === id) setCompareError((e as Error).message)
+    } finally {
+      if (caseId.current === id) setComparing(false)
+    }
   }
 
-  async function compareExample() {
-    compareWith(await fetch('/example/earlier.png').then((r) => r.blob()))
-  }
-
+  // The example comes as a pair, so it shows the changes straight away.
   async function example() {
-    const [image, report] = await Promise.all([
-      fetch('/example/xray.png').then((r) => r.blob()),
-      fetch('/example/report.png').then((r) => r.blob()),
-    ])
-    start(image, report, true)
+    const [image, report, earlier] = await Promise.all(
+      ['/example/xray.png', '/example/report.png', '/example/earlier.png'].map((u) => fetch(u).then((r) => r.blob())),
+    )
+    compareWith(start(image, report, true), image, earlier)
   }
 
   if (!current) return <Start onSubmit={start} onExample={example} />
 
   return (
     <div className="min-h-full">
+      {/* F13's redraw, laid out but never shown: the panels read the anatomy from it. */}
+      <div ref={host} aria-hidden className="drawing pointer-events-none invisible fixed top-0 left-0 -z-10 size-[400px]" />
+
       <header className="sticky top-0 z-10 border-b border-line bg-paper/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <button type="button" onClick={() => setCurrent(null)} className="font-semibold tracking-tight">
-            Understand your X-ray
+          <button type="button" onClick={() => setCurrent(null)} className="flex items-center gap-2 font-semibold tracking-tight">
+            <span className="size-2.5 rounded-full bg-accent" aria-hidden />
+            <span className="hidden sm:inline">Understand your X-ray</span>
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <select
               value={language}
@@ -100,48 +114,56 @@ export default function App() {
               {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
             <button type="button" onClick={() => setCurrent(null)} className="h-9 rounded-full bg-ink px-4 text-sm font-medium text-paper">
-              New X-ray
+              New
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-10 pb-24">
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-          <h1 className={`max-w-3xl text-[32px] leading-tight font-semibold tracking-[-0.02em] transition-colors ${narrator.index === 0 ? 'text-accent' : ''}`}>
-            {explanation?.headline ?? <span className="text-faint">{reportText ? 'Explaining your report…' : 'Reading your report…'}</span>}
+      <main className="mx-auto max-w-6xl px-4 pt-12 pb-28">
+        <div className="flex flex-col items-center text-center">
+          <h1 className={`max-w-3xl text-[30px] leading-tight font-semibold tracking-[-0.02em] text-balance transition-colors sm:text-[38px] ${narrator.index === 0 ? 'text-accent' : ''}`}>
+            {explanation?.headline ?? <span className="text-faint">{explainError ? 'Your X-ray' : reportText ? 'Explaining your report…' : 'Reading your report…'}</span>}
           </h1>
-          {canListen && <ListenButton state={narrator.state === 'loading' && narrator.index > 0 ? 'playing' : narrator.state} onClick={narrator.toggle} />}
+          <div className="mt-5 h-11">
+            {canListen && <ListenButton state={narrator.state === 'loading' && narrator.index > 0 ? 'playing' : narrator.state} onClick={narrator.toggle} />}
+          </div>
         </div>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="lg:sticky lg:top-24">
-              <Stage imageUrl={current.imageUrl} redraw={drawing} findings={explanation?.findings ?? []} error={drawingError} onRetry={() => setAttempt((a) => a + 1)} changes={comparison} />
-              {drawing && !comparison && (
-                <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-line bg-card p-5">
-                  <div>
-                    <div className="font-semibold">{current.example ? 'See what changed since the last X-ray' : 'Have an earlier X-ray?'}</div>
-                    <p className="mt-1 text-sm text-muted">
-                      {compareError ?? (current.example ? 'Compare with the same chest, X-rayed before the illness.' : 'Add it and see what changed in your lungs since then.')}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={comparing}
-                    onClick={() => (current.example ? compareExample() : secondInput.current?.click())}
-                    className="h-10 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-paper disabled:opacity-40"
-                  >
-                    {comparing ? 'Comparing…' : current.example ? 'Show changes' : 'Add earlier X-ray'}
-                  </button>
-                  <input ref={secondInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => compareWith(e.target.files?.[0])} />
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="lg:col-span-5">
-            <Report data={explanation} lobesSvg={lobesSvg} error={explainError} language={language} reading={narrator.index - 1} />
-          </div>
+        <div className="mt-10">
+          <ThreeUp
+            ratio={ratio}
+            imageUrl={current.imageUrl}
+            earlierUrl={earlierUrl}
+            comparing={comparing}
+            compareError={compareError}
+            onEarlier={(f) => compareWith(current.id, current.image, f)}
+            anatomy={anatomy}
+            findings={explanation?.findings ?? null}
+            redrawError={drawingError}
+            onRetry={() => setAttempt((a) => a + 1)}
+          />
+        </div>
+
+        <div className="mt-16">
+          <Summary data={explanation} error={explainError} changed={anatomy?.changed ?? []} language={language} reading={narrator.index - 1} />
+        </div>
+
+        <div className="mt-20">
+          <BigPanel
+            ratio={ratio}
+            imageUrl={current.imageUrl}
+            redraw={drawing}
+            anatomy={anatomy}
+            findings={findings}
+            changes={comparison}
+            error={drawingError}
+            onRetry={() => setAttempt((a) => a + 1)}
+          />
+        </div>
+
+        <div className="mt-24">
+          <Questions data={explanation} />
         </div>
       </main>
     </div>

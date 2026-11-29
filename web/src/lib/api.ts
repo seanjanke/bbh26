@@ -5,10 +5,9 @@ export type Zone = 'upper' | 'middle' | 'lower' | 'none'
 export interface Finding { title: string; side: Side; lobe: Lobe; zone: Zone; plain: string; medical_name: string; medical_name_local: string }
 export interface Explanation {
   headline: string
-  sentences: { original: string; plain: string; kind: 'finding' | 'normal' | 'other' }[]
-  terms: { term: string; plain: string }[]
+  summary: string[]
   findings: Finding[]
-  questions: string[]
+  faq: { question: string; answer: string }[]
 }
 export interface Redraw { svg: string; parts: string[]; width: number; height: number; image: string; cached: boolean }
 
