@@ -64,4 +64,8 @@ export function markLobes(root: Element, findings: Finding[]) {
     el.classList.toggle('is-finding', hits.has(el))
     el.classList.toggle('is-dim', hits.size > 0 && !hits.has(el))
   }
+  // Airways keep F13's red otherwise, which competes with the finding: draw them in the same quiet grey.
+  for (const el of root.querySelectorAll<SVGElement>('[data-part]')) {
+    if (!lobes.some((l) => l.el === el)) el.classList.add('is-dim')
+  }
 }

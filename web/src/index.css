@@ -2,16 +2,34 @@
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #101318;
-  --color-muted: #5d6573;
-  --color-faint: #9aa1ad;
-  --color-line: #e7e4dd;
-  --color-paper: #f6f4ef;
+  --color-ink: #0a0a0a;
+  --color-muted: #52525b;
+  --color-faint: #a1a1aa;
+  --color-line: #e4e4e7;
+  --color-paper: #ffffff;
   --color-card: #ffffff;
   --color-stage: #0c0e12;
-  --color-plate: #f1efe9;
+  --color-plate: #f4f4f5;
+  --color-dim: #dcdce0;
+  --color-normal: #1f9d68;
   --color-accent: #f2643a;
-  --color-accent-soft: #fde8df;
+  --color-accent-soft: #fdeae3;
+}
+
+/* Dark mode: the same tokens, redefined. Follows the system unless the user picks one (see lib/theme.ts). */
+:root.dark {
+  color-scheme: dark;
+  --color-ink: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-line: #27272a;
+  --color-paper: #09090b;
+  --color-card: #111113;
+  --color-plate: #18181b;
+  --color-dim: #3f3f46;
+  --color-normal: #34c38a;
+  --color-accent: #f4703f;
+  --color-accent-soft: #3a1d12;
 }
 
 html, body, #root { height: 100%; }
@@ -32,7 +50,7 @@ body {
   fill: var(--color-accent) !important;
   animation: finding-pulse 2.4s ease-in-out infinite;
 }
-.drawing [data-part].is-dim path { fill: #d9d6cf !important; }
+.drawing [data-part].is-dim path { fill: var(--color-dim) !important; }
 .drawing [data-part] path { transition: fill 400ms ease; }
 
 @keyframes finding-pulse {

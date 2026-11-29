@@ -77,7 +77,7 @@ function Lobes({ svg, data }: { svg: string; data: Explanation }) {
 
 const KIND = {
   finding: { label: 'Finding', dot: 'bg-accent', text: 'text-accent' },
-  normal: { label: 'Normal', dot: 'bg-[#2f9e6e]', text: 'text-[#2f9e6e]' },
+  normal: { label: 'Normal', dot: 'bg-normal', text: 'text-normal' },
   other: null,
 } as const
 

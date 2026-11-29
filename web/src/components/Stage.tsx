@@ -145,7 +145,7 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
                 key={v}
                 type="button"
                 onClick={() => choose(v)}
-                className={`rounded-full px-4 py-1.5 transition-colors ${view === v ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
+                className={`rounded-full px-4 py-1.5 transition-colors ${view === v ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
               >
                 {{ drawing: 'Drawing', changes: 'Changes', compare: 'Side by side', xray: 'X-ray' }[v]}
               </button>

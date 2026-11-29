@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Report } from './components/Report'
 import { Stage } from './components/Stage'
+import { ThemeToggle } from './components/ThemeToggle'
 import { Start } from './components/Start'
 import { compare, explain, LANGUAGES, lobes, redraw, VOICE_LANGUAGES, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useNarrator, type NarratorState } from './lib/narrator'
@@ -79,6 +80,7 @@ export default function App() {
             Understand your X-ray
           </button>
           <div className="flex items-center gap-3">
+            <ThemeToggle />
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
@@ -87,7 +89,7 @@ export default function App() {
             >
               {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
             </select>
-            <button type="button" onClick={() => setCurrent(null)} className="h-9 rounded-full bg-ink px-4 text-sm font-medium text-white">
+            <button type="button" onClick={() => setCurrent(null)} className="h-9 rounded-full bg-ink px-4 text-sm font-medium text-paper">
               New X-ray
             </button>
           </div>
@@ -101,7 +103,6 @@ export default function App() {
           </h1>
           {canListen && <ListenButton state={narrator.state === 'loading' && narrator.index > 0 ? 'playing' : narrator.state} onClick={narrator.toggle} />}
         </div>
-        <p className="mt-3 text-sm text-faint">An educational tool, not a diagnosis. Your doctor explains what this means for you.</p>
 
         <div className="mt-8 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -119,7 +120,7 @@ export default function App() {
                     type="button"
                     disabled={comparing}
                     onClick={() => (current.example ? compareExample() : secondInput.current?.click())}
-                    className="h-10 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-40"
+                    className="h-10 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-paper disabled:opacity-40"
                   >
                     {comparing ? 'Comparing…' : current.example ? 'Show changes' : 'Add X-ray'}
                   </button>
