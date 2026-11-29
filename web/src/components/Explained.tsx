@@ -88,8 +88,7 @@ export function Questions({ data }: { data: Explanation | null }) {
   return (
     <section className="mx-auto max-w-2xl">
       <h2 className="text-center text-[26px] font-semibold tracking-[-0.02em]">Questions answered</h2>
-      <p className="mt-1 text-center text-muted">What people with the same finding often ask</p>
-      <div className="mt-6 divide-y divide-line border-y border-line">
+      <div className="mt-6 divide-y divide-line border-b border-line">
         {data.faq.map((q, i) => (
           <div key={i}>
             <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}

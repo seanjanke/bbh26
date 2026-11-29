@@ -2,7 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Comparison, Finding, Redraw } from '../lib/api'
 import type { Anatomy } from '../lib/anatomy'
-import { CLEARER, ChangesOverlay, FindingOverlay, Scanning } from './Overlays'
+import { ChangesOverlay, FindingOverlay, Scanning } from './Overlays'
 import { TiltDrawing } from './TiltDrawing'
 
 const IMAGES = ['image/png', 'image/jpeg', 'image/webp']
@@ -164,8 +164,8 @@ export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, 
         </div>
       )}
 
-      {/* As wide as one of the three images above (same gaps), so the page keeps one rhythm. */}
-      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3)]">
+      {/* A little wider than one of the three images above. */}
+      <div className="mx-auto w-[78%] sm:w-[calc((100%-4rem)/3*1.25)]">
         <Frame ratio={ratio}>
           {view === 'drawing' ? (
             redraw ? <TiltDrawing svg={redraw.svg} findings={findings} className="absolute inset-0" /> : (
@@ -181,19 +181,6 @@ export function BigPanel({ ratio, imageUrl, redraw, anatomy, findings, changes, 
             </>
           )}
         </Frame>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
-        {view === 'drawing' ? (
-          <span>Your X-ray, redrawn by F13{findings.some((f) => f.side !== 'none') && ' · the finding in orange'}</span>
-        ) : shown.length ? (
-          <>
-            {shown.includes('denser') && <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" />Whiter (denser) than before</span>}
-            {shown.includes('clearer') && <span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ background: CLEARER }} />Darker (clearer) than before</span>}
-          </>
-        ) : (
-          <span>No clear change inside your lungs since the earlier X-ray</span>
-        )}
       </div>
     </div>
   )

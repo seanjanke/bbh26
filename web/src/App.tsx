@@ -97,7 +97,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-16 pb-32">
+      <main className="mx-auto max-w-6xl px-4 pt-24 pb-32">
         <div className="flex flex-col items-center text-center">
           <h1 className={`max-w-3xl text-[30px] leading-tight font-semibold tracking-[-0.02em] text-balance transition-colors sm:text-[38px] ${narrator.index === 0 ? 'text-accent' : ''}`}>
             {explanation?.headline ?? <span className="text-faint">{explainError ? 'Your X-ray' : 'Looking at your X-ray…'}</span>}
