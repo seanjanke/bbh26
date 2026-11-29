@@ -79,3 +79,6 @@ export function sources(topic: string, language: string): Promise<{ sources: Sou
     body: JSON.stringify({ topic, language }),
   })
 }
+
+/** For display: "X-Ray" with a non-breaking hyphen, so a line never ends in "X-". */
+export const nb = (text: string) => text.replace(/X-Ray/g, 'X‑Ray')

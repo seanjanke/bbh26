@@ -3,7 +3,7 @@ import { Questions, Summary } from './components/Explained'
 import { Logo } from './components/Logo'
 import { BigPanel, ThreeUp } from './components/Panels'
 import { Start } from './components/Start'
-import { compare, explain, redraw, type Comparison, type Explanation, type Redraw } from './lib/api'
+import { compare, explain, nb, redraw, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useAnatomy } from './lib/anatomy'
 import { useNarrator, type NarratorState } from './lib/narrator'
 
@@ -27,7 +27,7 @@ export default function App() {
   const script = useMemo(() => explanation ? [explanation.headline, ...explanation.summary] : [], [explanation])
   const narrator = useNarrator(script, 'en')
 
-  // F13 redraws the X-Ray; it does not depend on the language.
+  // F13 redraws the X‑Ray; it does not depend on the language.
   useEffect(() => {
     if (!current) return
     let live = true
@@ -36,7 +36,7 @@ export default function App() {
     return () => { live = false }
   }, [current, attempt])
 
-  // Gemini looks at the same X-Ray and explains it.
+  // Gemini looks at the same X‑Ray and explains it.
   useEffect(() => {
     if (!current) return
     let live = true
@@ -57,7 +57,7 @@ export default function App() {
     return id
   }
 
-  /** What changed in the lungs between an earlier X-Ray of the same chest and this one. */
+  /** What changed in the lungs between an earlier X‑Ray of the same chest and this one. */
   async function compareWith(id: number, image: Blob, earlier: Blob) {
     setEarlierUrl(URL.createObjectURL(earlier))
     setComparing(true); setCompareError(null); setComparison(null)
@@ -93,7 +93,7 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pt-24 pb-32">
         <div className="flex flex-col items-center text-center">
           <h1 className={`max-w-3xl text-[30px] leading-tight font-semibold tracking-[-0.02em] text-balance transition-colors sm:text-[38px] ${narrator.index === 0 ? 'text-accent' : ''}`}>
-            {explanation?.headline ?? <span className="text-faint">{explainError ? 'Your X-Ray' : 'Looking at your X-Ray…'}</span>}
+            {explanation ? nb(explanation.headline) : <span className="text-faint">{explainError ? 'Your X‑Ray' : 'Looking at your X‑Ray…'}</span>}
           </h1>
           <div className="mt-5 h-11">
             {explanation && <ListenButton state={narrator.state === 'loading' && narrator.index > 0 ? 'playing' : narrator.state} onClick={narrator.toggle} />}

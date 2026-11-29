@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { sources as findSources, type Explanation, type Finding, type Source } from '../lib/api'
+import { sources as findSources, nb, type Explanation, type Finding, type Source } from '../lib/api'
 
 interface SummaryProps {
   data: Explanation | null
@@ -9,9 +9,9 @@ interface SummaryProps {
   reading: number
 }
 
-/** What the X-Ray shows in plain words, and where to read more. */
+/** What the X‑Ray shows in plain words, and where to read more. */
 export function Summary({ data, error, reading }: SummaryProps) {
-  if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">Your X-Ray could not be explained: {error}</p>
+  if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">Your X‑Ray could not be explained: {error}</p>
   if (!data) return <SummarySkeleton />
   const topic = data.findings.find((f) => f.medical_name)
   // Short paragraphs of about four sentences read easier than one block.
@@ -27,7 +27,7 @@ export function Summary({ data, error, reading }: SummaryProps) {
               const i = n * split + j
               return (
                 <span key={i} className={`rounded-md box-decoration-clone transition-colors duration-300 ${reading === i ? 'bg-accent-soft' : ''}`}>
-                  {s}{j < p.length - 1 ? ' ' : ''}
+                  {nb(s)}{j < p.length - 1 ? ' ' : ''}
                 </span>
               )
             })}
@@ -76,7 +76,7 @@ function title(s: Source) {
 
 function SummarySkeleton() {
   return (
-    <div className="mx-auto max-w-[680px] space-y-3" aria-label="Explaining your X-Ray">
+    <div className="mx-auto max-w-[680px] space-y-3" aria-label="Explaining your X‑Ray">
       {[100, 96, 98, 72].map((w, i) => (
         <div key={i} className="h-5 animate-pulse rounded-full bg-line/70" style={{ width: `${w}%`, animationDelay: `${i * 120}ms` }} />
       ))}
@@ -96,7 +96,7 @@ export function Questions({ data }: { data: Explanation | null }) {
           <div key={i}>
             <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
               className="flex w-full items-center justify-between gap-6 py-6 text-left text-[17px] font-medium">
-              {q.question}
+              {nb(q.question)}
               <svg viewBox="0 0 16 16" className={`size-4 shrink-0 text-muted transition-transform duration-300 ${open === i ? 'rotate-45' : ''}`}
                 fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M8 3v10M3 8h10" /></svg>
             </button>
@@ -104,7 +104,7 @@ export function Questions({ data }: { data: Explanation | null }) {
               {open === i && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }} className="overflow-hidden">
-                  <p className="pb-7 text-[16px] leading-relaxed text-muted">{q.answer}</p>
+                  <p className="pb-7 text-[16px] leading-relaxed text-muted">{nb(q.answer)}</p>
                 </motion.div>
               )}
             </AnimatePresence>
