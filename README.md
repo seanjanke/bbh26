@@ -24,7 +24,7 @@ Xplain turns the X-Ray into something you can understand in a minute. Upload the
 
 Want to see it? **Try an example** on the start page loads a synthetic X-Ray with a patch in the right lung, together with an earlier X-Ray of the same chest, and runs the whole flow.
 
-<p align="center"><img src="docs/drawing-labels.webp" alt="F13's redraw of the chest as tilted 3D layers on a blue background, labelled: the cloudy patch in the right lower lung, highlighted in blue, and the healthy left lung, dark and full of air" width="80%" /></p>
+<p align="center"><img src="docs/drawing-pills.webp" alt="F13's redraw of the chest as tilted 3D layers on a blue background, labelled: the cloudy patch in the right lower lung, highlighted in blue, and the healthy left lung" width="80%" /></p>
 
 ## Why it's different
 
