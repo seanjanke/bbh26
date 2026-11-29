@@ -135,7 +135,7 @@ export default function App() {
           />
         </div>
 
-        <div className="mt-40">
+        <div className="mt-20 sm:mt-24">
           <Questions data={explanation} />
         </div>
       </main>

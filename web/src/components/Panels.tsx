@@ -180,7 +180,7 @@ export function BigPanel({ ratio, imageUrl, redraw, findings, error, onRetry }: 
         )}
       </Frame>
       {redraw && (
-        <div className="mx-auto mt-8 min-h-36 max-w-md text-center" aria-live="polite">
+        <div className="mx-auto mt-8 max-w-md text-center" aria-live="polite">
           <AnimatePresence mode="wait" initial={false}>
             {info ? (
               <motion.div key={pick!.group} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
