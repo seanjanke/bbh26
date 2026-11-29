@@ -10,9 +10,10 @@ interface Props {
   redraw: Redraw | null
   findings: Finding[]
   error: string | null
+  onRetry: () => void
 }
 
-export function Stage({ imageUrl, redraw, findings, error }: Props) {
+export function Stage({ imageUrl, redraw, findings, error, onRetry }: Props) {
   const [ratio, setRatio] = useState(4 / 3)
   const [view, setView] = useState<View>('drawing')
   const [elapsed, setElapsed] = useState(0)
@@ -83,8 +84,11 @@ export function Stage({ imageUrl, redraw, findings, error }: Props) {
         )}
 
         {error && (
-          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-black/70 px-4 py-3 text-sm text-white backdrop-blur">
-            The drawing could not be made: {error}
+          <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-xl bg-black/70 px-4 py-3 text-sm text-white backdrop-blur">
+            <span>F13 could not draw this X-ray right now. The explanation still works.</span>
+            <button type="button" onClick={onRetry} className="shrink-0 rounded-full bg-white px-3.5 py-1.5 font-medium text-ink">
+              Try again
+            </button>
           </div>
         )}
 

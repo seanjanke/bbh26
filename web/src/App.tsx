@@ -14,6 +14,7 @@ export default function App() {
   const [explanation, setExplanation] = useState<Explanation | null>(null)
   const [explainError, setExplainError] = useState<string | null>(null)
   const [lobesSvg, setLobesSvg] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => { lobes().then((l) => setLobesSvg(l.svg)).catch(() => {}) }, [])
 
@@ -24,7 +25,7 @@ export default function App() {
     setDrawing(null); setDrawingError(null)
     redraw(current.image).then((r) => live && setDrawing(r)).catch((e) => live && setDrawingError(e.message))
     return () => { live = false }
-  }, [current])
+  }, [current, attempt])
 
   useEffect(() => {
     if (!current) return
@@ -81,7 +82,7 @@ export default function App() {
         <div className="mt-8 grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="lg:sticky lg:top-24">
-              <Stage imageUrl={current.imageUrl} redraw={drawing} findings={explanation?.findings ?? []} error={drawingError} />
+              <Stage imageUrl={current.imageUrl} redraw={drawing} findings={explanation?.findings ?? []} error={drawingError} onRetry={() => setAttempt((a) => a + 1)} />
             </div>
           </div>
           <div className="lg:col-span-5">
