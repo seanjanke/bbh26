@@ -61,17 +61,13 @@ export function Start({ onSubmit, onExample }: Props) {
               aria-label="Choose your X‑Ray"
               onClick={open}
               {...drop}
-              className="group mt-12 w-full rounded-[30px] bg-white p-2 shadow-[0_24px_60px_-24px_rgb(16_86_180/0.55)] transition-transform duration-200 hover:-translate-y-0.5"
+              className={`group mt-12 flex w-full flex-col items-center rounded-[28px] border-2 border-dashed bg-transparent px-6 py-12 transition-colors duration-200 ${
+                dragging ? 'border-ink' : 'border-white/80 hover:border-white'
+              }`}
             >
-              <span
-                className={`flex flex-col items-center rounded-[22px] border-2 border-dashed px-6 py-11 transition-colors duration-200 ${
-                  dragging ? 'border-accent bg-accent-soft' : 'border-accent/35 group-hover:border-accent/70 group-hover:bg-accent-soft/40'
-                }`}
-              >
-                <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-accent"><UploadIcon /></span>
-                <span className="mt-3 font-semibold">Drop your X‑Ray here</span>
-                <span className="mt-0.5 text-sm text-muted">{note ?? 'PNG, JPEG or DICOM from the hospital'}</span>
-              </span>
+              <span className="grid size-12 place-items-center rounded-full bg-ink text-white transition-colors group-hover:bg-accent"><UploadIcon /></span>
+              <span className="mt-3 font-semibold">Drop your X‑Ray here</span>
+              <span className="mt-0.5 text-sm text-ink/70">{note ?? 'PNG, JPEG or DICOM from the hospital'}</span>
             </button>
             <button type="button" onClick={onExample} className="mt-5 flex h-11 items-center rounded-full bg-white px-6 font-semibold text-ink shadow-[0_12px_30px_-14px_rgb(16_86_180/0.6)] transition-transform hover:-translate-y-0.5">
               Try an example
