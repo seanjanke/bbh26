@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Questions, Summary } from './components/Explained'
 import { Logo } from './components/Logo'
 import { BigPanel, ThreeUp } from './components/Panels'
+import { HomeV1 } from './components/homes/V1'
+import { HomeV2 } from './components/homes/V2'
+import { HomeV3 } from './components/homes/V3'
 import { Start } from './components/Start'
+
+/** Homepage styles on trial, one per path: /v1, /v2, /v3. The root keeps the current one. */
+const HOMES = { '/v1': HomeV1, '/v2': HomeV2, '/v3': HomeV3 } as Record<string, typeof Start>
 import { compare, explain, nb, redraw, type Comparison, type Explanation, type Redraw } from './lib/api'
 import { useAnatomy } from './lib/anatomy'
 import { useNarrator, type NarratorState } from './lib/narrator'
@@ -77,7 +83,10 @@ export default function App() {
     compareWith(start(image), image, earlier)
   }
 
-  if (!current) return <Start onSubmit={start} onExample={example} />
+  if (!current) {
+    const Home = HOMES[location.pathname.replace(/\/$/, '')] ?? Start
+    return <Home onSubmit={start} onExample={example} />
+  }
 
   return (
     <div className="min-h-full">

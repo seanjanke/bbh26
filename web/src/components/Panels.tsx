@@ -85,7 +85,7 @@ export function ThreeUp({ ratio, imageUrl, earlierUrl, comparing, compareError, 
 }
 
 /** A line sweeps across the X‑Ray and leaves the finding drawn behind it. */
-function Reveal({ children }: { children: ReactNode }) {
+export function Reveal({ children }: { children: ReactNode }) {
   const reveal = useMotionValue(0)
   const clip = useTransform(reveal, (p) => `inset(0 ${100 - p}% 0 0)`)
   const left = useTransform(reveal, (p) => `${p}%`)
