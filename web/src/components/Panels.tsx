@@ -111,11 +111,11 @@ function Drop({ ratio, error, onFile }: { ratio: number; error: string | null; o
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files[0]) }}
         style={{ aspectRatio: ratio }}
-        className={`group flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-4 text-center transition-[background-color,box-shadow] duration-200 ${
-          dragging ? 'bg-accent-soft ring-2 ring-accent' : 'bg-plate hover:bg-dim/40'
+        className={`group flex w-full flex-col items-center justify-center overflow-hidden rounded-2xl px-4 text-center border transition-colors duration-200 ${
+          dragging ? 'border-accent bg-accent-soft' : 'border-ink/15 hover:border-ink/30'
         }`}
       >
-        <span className="grid size-11 place-items-center rounded-full bg-card text-muted shadow-[0_1px_3px_rgb(0_0_0/0.08)] transition-colors group-hover:text-ink">
+        <span className="grid size-11 place-items-center rounded-full bg-plate text-muted transition-colors group-hover:text-ink">
           <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M10 4v12M4 10h12" /></svg>
         </span>
         <span className="mt-3 text-[15px] font-medium">Add an earlier X-Ray</span>
