@@ -47,6 +47,9 @@ body {
   .tilt-layer [data-group]:not(.is-picked):hover path { fill-opacity: 0.8; }
 }
 
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
 @keyframes finding-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.62; }
