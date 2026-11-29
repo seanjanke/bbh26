@@ -42,11 +42,6 @@ export function measure(lungs: SVGPathElement[], viewBox: string, changes: Compa
   return out.sort((a, b) => b.share - a.share)
 }
 
-export function describe(c: LungChange): string {
-  const look = c.direction === 'denser' ? 'whiter (denser)' : 'darker (clearer)'
-  return `The ${c.part} part of your ${c.side} lung looks ${look} than before. That is about ${Math.round(c.share * 100)}% of the lung.`
-}
-
 function raster(paths: string[], sx: number, sy: number, H: number): Uint8Array {
   const canvas = document.createElement('canvas')
   canvas.width = W

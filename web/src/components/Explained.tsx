@@ -1,46 +1,43 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { sources as findSources, type Explanation, type Finding, type Source } from '../lib/api'
-import { describe, type LungChange } from '../lib/changes'
 
 interface SummaryProps {
   data: Explanation | null
   error: string | null
-  changed: LungChange[]
   /** Index of the summary sentence being read aloud, or -1. */
   reading: number
 }
 
-/** The report retold as one plain text, what changed since the earlier X-Ray, and where to read more. */
-export function Summary({ data, error, changed, reading }: SummaryProps) {
+/** What the X-Ray shows in plain words, and where to read more. */
+export function Summary({ data, error, reading }: SummaryProps) {
   if (error) return <p className="mx-auto max-w-2xl rounded-2xl bg-card p-5 text-center text-muted">Your X-Ray could not be explained: {error}</p>
   if (!data) return <SummarySkeleton />
-  const topics = unique(data.findings)
+  const topic = data.findings.find((f) => f.medical_name)
+  // Two short paragraphs read easier than one block: what was found, then the rest.
+  const split = Math.ceil(data.summary.length / 2)
+  const paragraphs = [data.summary.slice(0, split), data.summary.slice(split)].filter((p) => p.length)
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <p className="text-[17px] leading-[1.7] text-pretty">
-        {data.summary.map((s, i) => (
-          <span key={i} className={`rounded-md box-decoration-clone transition-colors duration-300 ${reading === i ? 'bg-accent-soft text-ink' : ''}`}>
-            {s}{i < data.summary.length - 1 ? ' ' : ''}
-          </span>
+    <div className="mx-auto max-w-[680px]">
+      <div className="space-y-[18px]">
+        {paragraphs.map((p, n) => (
+          <p key={n} className="text-[18px] leading-[31px] text-pretty">
+            {p.map((s, j) => {
+              const i = n * split + j
+              return (
+                <span key={i} className={`rounded-md box-decoration-clone transition-colors duration-300 ${reading === i ? 'bg-accent-soft' : ''}`}>
+                  {s}{j < p.length - 1 ? ' ' : ''}
+                </span>
+              )
+            })}
+          </p>
         ))}
-      </p>
+      </div>
 
-      {changed.length > 0 && (
-        <p className="mt-5 border-l-2 border-accent pl-4 text-[15px] leading-relaxed text-muted">
-          {changed.slice(0, 2).map((c) => describe(c)).join(' ')}
-        </p>
-      )}
-
-      {topics.map((f) => <Sources key={f.medical_name} finding={f} />)}
+      {topic && <Sources finding={topic} />}
     </div>
   )
-}
-
-function unique(findings: Finding[]) {
-  const seen = new Set<string>()
-  return findings.filter((f) => f.medical_name && !seen.has(f.medical_name.toLowerCase()) && seen.add(f.medical_name.toLowerCase()))
 }
 
 /** Trusted patient-information pages about the finding, found with Tavily. */
@@ -50,30 +47,36 @@ function Sources({ finding }: { finding: Finding }) {
   useEffect(() => {
     let live = true
     setList(null)
-    if (topic) findSources(topic, 'en').then((r) => live && setList(r.sources)).catch(() => live && setList([]))
+    findSources(topic, 'en').then((r) => live && setList(r.sources)).catch(() => live && setList([]))
     return () => { live = false }
   }, [topic])
   if (!list?.length) return null
   return (
-    <div className="mt-6">
-      <div className="mb-2 text-center text-sm text-muted">Read more about {topic}</div>
-      <div className="flex flex-wrap justify-center gap-2">
-        {list.map((s) => (
-          <a key={s.url} href={s.url} target="_blank" rel="noreferrer"
-            className="flex max-w-full items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1 text-[13px] text-muted transition-colors hover:border-ink/20 hover:text-ink">
-            <span className="shrink-0 font-semibold whitespace-nowrap text-ink">{s.site}</span>
-            <span className="truncate">{s.title}</span>
-            <svg viewBox="0 0 12 12" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden><path d="M4 2h6v6M10 2 3 9" /></svg>
-          </a>
-        ))}
-      </div>
+    <div className="mt-10 grid gap-4 sm:grid-cols-3" aria-label={`Read more about ${topic}`}>
+      {list.slice(0, 3).map((s) => (
+        <a key={s.url} href={s.url} target="_blank" rel="noreferrer"
+          className="group flex flex-col gap-1.5 rounded-2xl border border-line px-5 py-[18px] transition-colors hover:border-ink/20">
+          <span className="flex items-center justify-between gap-3">
+            <span className="font-semibold">{s.site}</span>
+            <svg viewBox="0 0 12 12" className="size-3.5 shrink-0 text-muted transition-colors group-hover:text-ink" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden><path d="M4 2h6v6M10 2 3 9" /></svg>
+          </span>
+          <span className="line-clamp-2 text-sm leading-5 text-muted">{title(s)}</span>
+        </a>
+      ))}
     </div>
   )
 }
 
+/** Page titles often end with the site's name, which the card already shows. */
+function title(s: Source) {
+  const site = s.site.toLowerCase()
+  const parts = s.title.split(/\s+[|–—-]\s+/).filter((p) => !site.includes(p.toLowerCase()) && !p.toLowerCase().includes(site))
+  return parts.join(' · ') || s.title
+}
+
 function SummarySkeleton() {
   return (
-    <div className="mx-auto max-w-2xl space-y-3" aria-label="Explaining your report">
+    <div className="mx-auto max-w-[680px] space-y-3" aria-label="Explaining your X-Ray">
       {[100, 96, 98, 72].map((w, i) => (
         <div key={i} className="h-5 animate-pulse rounded-full bg-line/70" style={{ width: `${w}%`, animationDelay: `${i * 120}ms` }} />
       ))}

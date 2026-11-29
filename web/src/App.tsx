@@ -123,7 +123,7 @@ export default function App() {
         </div>
 
         <div className="mt-24">
-          <Summary data={explanation} error={explainError} changed={anatomy?.changed ?? []} reading={narrator.index - 1} />
+          <Summary data={explanation} error={explainError} reading={narrator.index - 1} />
         </div>
 
         <div className="mt-32">
