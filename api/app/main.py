@@ -1,14 +1,17 @@
 """HTTP API. The browser never talks to F13 or Gemini directly: keys stay on the server."""
 
 import base64
+import hashlib
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import compare as comparer
 from . import explain as explainer
 from . import f13
+from .cache import cached
 from .config import ASSETS, ROOT
 from .svgparts import parts, tag_parts
 
@@ -59,6 +62,17 @@ def lobes():
     svg = asset.read_text() if asset.exists() else f13.diagram(LOBES_PROMPT)[0]
     tagged = tag_parts(svg, "lb")
     return {"svg": tagged, "parts": parts(tagged)}
+
+
+@app.post("/api/compare")
+def compare(first: UploadFile = File(...), second: UploadFile = File(...)):
+    a, b = first.file.read(), second.file.read()
+    key = {"a": hashlib.sha256(a).hexdigest(), "b": hashlib.sha256(b).hexdigest()}
+    try:
+        result, _ = cached("compare", key, lambda: comparer.compare(a, b))
+    except Exception:
+        raise HTTPException(400, "These two images could not be compared.")
+    return result
 
 
 @app.get("/api/health")

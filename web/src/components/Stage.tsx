@@ -1,9 +1,9 @@
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Finding, Redraw } from '../lib/api'
+import type { Comparison, Finding, Redraw } from '../lib/api'
 import { markRedraw } from '../lib/highlight'
 
-type View = 'drawing' | 'compare' | 'xray'
+type View = 'drawing' | 'changes' | 'compare' | 'xray'
 
 interface Props {
   imageUrl: string
@@ -11,9 +11,10 @@ interface Props {
   findings: Finding[]
   error: string | null
   onRetry: () => void
+  changes: Comparison | null
 }
 
-export function Stage({ imageUrl, redraw, findings, error, onRetry }: Props) {
+export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: Props) {
   const [ratio, setRatio] = useState(4 / 3)
   const [view, setView] = useState<View>('drawing')
   const [elapsed, setElapsed] = useState(0)
@@ -44,9 +45,23 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry }: Props) {
     if (redraw && drawing.current) markRedraw(drawing.current, findings)
   }, [redraw, findings])
 
+  // A new comparison opens the Changes view.
+  useEffect(() => {
+    if (changes && redraw) choose('changes')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changes, redraw])
+
+  // Clip the measured changes to the shapes F13 named "lung" in this patient's redraw.
+  useLayoutEffect(() => {
+    const root = drawing.current
+    const clip = root?.parentElement?.querySelector('#lung-clip')
+    if (!root || !clip) return
+    clip.replaceChildren(...[...root.querySelectorAll('[data-part="lung"] path')].map((p) => p.cloneNode(true)))
+  }, [redraw, changes])
+
   function choose(v: View) {
     setView(v)
-    animate(reveal, v === 'drawing' ? 100 : v === 'xray' ? 0 : 50, { duration: 0.6, ease: [0.65, 0, 0.35, 1] })
+    animate(reveal, v === 'xray' ? 0 : v === 'compare' ? 50 : 100, { duration: 0.6, ease: [0.65, 0, 0.35, 1] })
   }
 
   function drag(e: React.PointerEvent) {
@@ -96,10 +111,25 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry }: Props) {
           <>
             <motion.div
               ref={drawing}
-              className="drawing absolute inset-0 bg-plate"
+              className={`drawing absolute inset-0 bg-plate ${view === 'changes' ? 'quiet' : ''}`}
               style={{ clipPath: clip }}
               dangerouslySetInnerHTML={{ __html: redraw.svg }}
             />
+            {changes && (
+              <motion.svg
+                viewBox={`0 0 ${changes.width} ${changes.height}`}
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 size-full transition-opacity duration-500"
+                style={{ clipPath: clip, opacity: view === 'changes' ? 1 : 0 }}
+              >
+                <defs><clipPath id="lung-clip" /></defs>
+                <g clipPath="url(#lung-clip)">
+                  {changes.layers.filter((l) => l.level >= 2).map((l, i) => (
+                    <path key={i} d={l.d} fillRule="evenodd" fill={l.direction === 'clearer' ? '#14b8a6' : '#f2643a'} fillOpacity={0.45 + 0.2 * (l.level - 2)} />
+                  ))}
+                </g>
+              </motion.svg>
+            )}
             <motion.div className="pointer-events-none absolute inset-y-0 w-px bg-white/90 shadow-[0_0_12px_rgba(255,255,255,0.8)]" style={{ left: handle }} />
           </>
         )}
@@ -108,18 +138,23 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry }: Props) {
       {redraw && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-full border border-line bg-card p-1 text-sm font-medium">
-            {(['drawing', 'compare', 'xray'] as View[]).map((v) => (
+            {((changes ? ['drawing', 'changes', 'compare', 'xray'] : ['drawing', 'compare', 'xray']) as View[]).map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => choose(v)}
                 className={`rounded-full px-4 py-1.5 transition-colors ${view === v ? 'bg-ink text-white' : 'text-muted hover:text-ink'}`}
               >
-                {{ drawing: 'Drawing', compare: 'Compare', xray: 'X-ray' }[v]}
+                {{ drawing: 'Drawing', changes: 'Changes', compare: 'Compare', xray: 'X-ray' }[v]}
               </button>
             ))}
           </div>
-          {finding && (
+          {view === 'changes' ? (
+            <div className="flex items-center gap-4 text-sm text-muted">
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#14b8a6]" />Clearer than before</span>
+              <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" />Denser than before</span>
+            </div>
+          ) : finding && (
             <div className="flex items-center gap-2 text-sm text-muted">
               <span className="size-2.5 rounded-full bg-accent" />
               {finding.title} · approximate area

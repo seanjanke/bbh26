@@ -28,7 +28,7 @@ body {
 .drawing svg { width: 100%; height: 100%; display: block; }
 
 /* The finding, drawn onto the patient's own redraw and onto the lobe diagram. */
-.drawing [data-part].is-finding path {
+.drawing:not(.quiet) [data-part].is-finding path {
   fill: var(--color-accent) !important;
   animation: finding-pulse 2.4s ease-in-out infinite;
 }

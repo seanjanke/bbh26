@@ -33,6 +33,16 @@ export function explain(report: string, language: string): Promise<Explanation> 
   })
 }
 
+export interface ChangeLayer { direction: 'clearer' | 'denser'; level: number; d: string }
+export interface Comparison { width: number; height: number; alignment: number; layers: ChangeLayer[] }
+
+export function compare(first: Blob, second: Blob): Promise<Comparison> {
+  const form = new FormData()
+  form.append('first', first)
+  form.append('second', second)
+  return call('/api/compare', { method: 'POST', body: form })
+}
+
 export function lobes(): Promise<{ svg: string; parts: string[] }> {
   return call('/api/lobes', { method: 'GET' })
 }
