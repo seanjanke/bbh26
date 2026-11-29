@@ -1,7 +1,8 @@
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Comparison, Finding, Redraw } from '../lib/api'
-import { markRedraw } from '../lib/highlight'
+import { describe, measure, type LungChange } from '../lib/changes'
+import { lungParts, markRedraw } from '../lib/highlight'
 import { useSvg } from '../lib/svg'
 
 type View = 'finding' | 'drawing' | 'changes' | 'xray'
@@ -27,12 +28,16 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
   const [elapsed, setElapsed] = useState(0)
   const drawing = useRef<HTMLDivElement>(null)
   const area = useRef<SVGGElement>(null)
-  const lungClip = useRef<SVGClipPathElement>(null)
+  const lungMask = useRef<SVGGElement>(null)
+  const lungEdge = useRef<SVGGElement>(null)
+  const [changed, setChanged] = useState<LungChange[]>([])
   const reveal = useMotionValue(0) // 0..100: how much of the finding is uncovered, from the left
   const clip = useTransform(reveal, (p) => `inset(0 ${100 - p}% 0 0)`)
   const handle = useTransform(reveal, (p) => `${p}%`)
   const handleOpacity = useTransform(reveal, (p) => (p > 0 && p < 100 ? 1 : 0))
 
+  // Draw a direction only where it measured as a real change in a lung; specks at the edges are exposure or breathing.
+  const shown = changed.length ? [...new Set(changed.map((c) => c.direction))] : ['denser', 'clearer']
   const located = findings.some((f) => f.side !== 'none')
   const views: View[] = [...(located ? ['finding' as const] : []), 'drawing', ...(changes ? ['changes' as const] : []), 'xray']
   const view: View = views.includes(chosen) ? chosen : 'xray' // until the finding is known, show the X-ray itself
@@ -64,8 +69,11 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
     if (!redraw || !root) return
     markRedraw(root, findings)
     area.current?.replaceChildren(...[...root.querySelectorAll('.is-finding path')].map(plain))
-    lungClip.current?.replaceChildren(...[...root.querySelectorAll('[data-part="lung"] path')].map(plain))
-  }, [redraw, findings, changes])
+    const lungs = lungParts(root).flatMap((g) => [...g.querySelectorAll<SVGPathElement>('path')])
+    lungMask.current?.replaceChildren(...lungs.map(plain))
+    lungEdge.current?.replaceChildren(...lungs.map(plain))
+    setChanged(changes ? measure(lungs, viewBox, changes) : [])
+  }, [redraw, findings, changes, viewBox])
 
   // A new comparison opens the Changes view.
   useEffect(() => { if (changes) setChosen('changes') }, [changes])
@@ -135,7 +143,7 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
               <g ref={area} filter="url(#finding-area)" fill="#000" className="[animation:finding-pulse_2.4s_ease-in-out_infinite]" />
             </motion.svg>
 
-            {/* Measured changes between the two X-rays, on the real X-ray, kept inside the lungs. */}
+            {/* What changed since the earlier X-ray, on the current X-ray, inside the lungs (outlined for orientation). */}
             {changes && (
               <svg
                 viewBox={`0 0 ${changes.width} ${changes.height}`}
@@ -143,12 +151,46 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
                 className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-500 ${view === 'changes' ? 'opacity-100' : 'opacity-0'}`}
               >
                 <defs>
-                  <clipPath id="lung-clip" ref={lungClip} transform={lungTransform(viewBox, changes)} />
+                  {/* F13 draws each lung between the ribs; closing the gaps gives the whole lung. */}
+                  <filter id="lung-whole" x="-10%" y="-10%" width="120%" height="120%">
+                    <feMorphology in="SourceAlpha" operator="dilate" radius="22" result="grown" />
+                    <feMorphology in="grown" operator="erode" radius="22" result="closed" />
+                    <feGaussianBlur in="closed" stdDeviation="6" result="soft" />
+                    <feComponentTransfer in="soft" result="whole"><feFuncA type="discrete" tableValues="0 1" /></feComponentTransfer>
+                    <feFlood floodColor="#fff" />
+                    <feComposite in2="whole" operator="in" />
+                  </filter>
+                  <filter id="lung-edge" x="-10%" y="-10%" width="120%" height="120%">
+                    <feMorphology in="SourceAlpha" operator="dilate" radius="22" result="grown" />
+                    <feMorphology in="grown" operator="erode" radius="22" result="closed" />
+                    <feGaussianBlur in="closed" stdDeviation="6" result="soft" />
+                    <feComponentTransfer in="soft" result="whole"><feFuncA type="discrete" tableValues="0 1" /></feComponentTransfer>
+                    <feMorphology in="whole" operator="dilate" radius="2.5" result="outer" />
+                    <feComposite in="outer" in2="whole" operator="out" result="edge" />
+                    <feFlood floodColor="#fff" floodOpacity="0.55" />
+                    <feComposite in2="edge" operator="in" />
+                  </filter>
+                  <mask id="lung-mask" maskUnits="userSpaceOnUse" x="0" y="0" width={changes.width} height={changes.height}>
+                    <g ref={lungMask} transform={lungTransform(viewBox, changes)} filter="url(#lung-whole)" />
+                  </mask>
                 </defs>
-                <g clipPath="url(#lung-clip)">
-                  {changes.layers.filter((l) => l.level >= (l.direction === 'denser' ? 3 : 2)).map((l, i) => (
-                    <path key={i} d={l.d} fillRule="evenodd" fill={l.direction === 'clearer' ? '#14b8a6' : '#f4703f'} fillOpacity={0.4 + 0.2 * (l.level - 2)} />
-                  ))}
+                <g ref={lungEdge} transform={lungTransform(viewBox, changes)} filter="url(#lung-edge)" />
+                <g mask="url(#lung-mask)">
+                  {changes.layers.filter((l) => shown.includes(l.direction)).map((l, i) => {
+                    const color = l.direction === 'clearer' ? '#14b8a6' : '#f4703f'
+                    return (
+                      <path
+                        key={i}
+                        d={l.d}
+                        fillRule="evenodd"
+                        fill={color}
+                        fillOpacity={l.level === 1 ? 0.32 : 0.22}
+                        stroke={l.level === 1 ? color : 'none'}
+                        strokeWidth={2}
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )
+                  })}
                 </g>
               </svg>
             )}
@@ -175,19 +217,27 @@ export function Stage({ imageUrl, redraw, findings, error, onRetry, changes }: P
               </button>
             ))}
           </div>
-          <Legend view={view} findings={findings} />
+          <Legend view={view} findings={findings} shown={shown} />
+        </div>
+      )}
+
+      {redraw && changes && view === 'changes' && (
+        <div className="mt-4 space-y-1 text-[17px] leading-relaxed">
+          {changed.length
+            ? changed.slice(0, 2).map((c) => <p key={c.side + c.direction}>{describe(c)}</p>)
+            : <p>No clear change inside your lungs since the earlier X-ray.</p>}
         </div>
       )}
     </div>
   )
 }
 
-function Legend({ view, findings }: { view: View; findings: Finding[] }) {
+function Legend({ view, findings, shown }: { view: View; findings: Finding[]; shown: string[] }) {
   if (view === 'changes') {
     return (
       <div className="flex items-center gap-4 text-sm text-muted">
-        <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#14b8a6]" />Clearer than before</span>
-        <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" />Denser than before</span>
+        {shown.includes('clearer') && <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-[#14b8a6]" />Clearer than before</span>}
+        {shown.includes('denser') && <span className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-accent" />Denser than before</span>}
       </div>
     )
   }

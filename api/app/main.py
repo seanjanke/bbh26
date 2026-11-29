@@ -109,9 +109,9 @@ def lobes():
 
 
 @app.post("/api/compare")
-def compare(first: UploadFile = File(...), second: UploadFile = File(...)):
-    a, b = read_image(first), read_image(second)
-    key = {"a": hashlib.sha256(a).hexdigest(), "b": hashlib.sha256(b).hexdigest()}
+def compare(current: UploadFile = File(...), earlier: UploadFile = File(...)):
+    a, b = read_image(current), read_image(earlier)
+    key = {"v": 2, "current": hashlib.sha256(a).hexdigest(), "earlier": hashlib.sha256(b).hexdigest()}
     try:
         result, _ = cached("compare", key, lambda: comparer.compare(a, b))
     except Exception as e:

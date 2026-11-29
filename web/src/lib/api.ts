@@ -42,10 +42,11 @@ export function explain(report: string, language: string): Promise<Explanation> 
 export interface ChangeLayer { direction: 'clearer' | 'denser'; level: number; d: string }
 export interface Comparison { width: number; height: number; alignment: number; layers: ChangeLayer[] }
 
-export function compare(first: Blob, second: Blob): Promise<Comparison> {
+/** What changed in the current X-ray since the earlier one; measured in the current X-ray's frame. */
+export function compare(current: Blob, earlier: Blob): Promise<Comparison> {
   const form = new FormData()
-  form.append('first', first)
-  form.append('second', second)
+  form.append('current', current)
+  form.append('earlier', earlier)
   return call('/api/compare', { method: 'POST', body: form })
 }
 

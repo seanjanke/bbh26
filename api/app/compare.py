@@ -1,10 +1,10 @@
-"""What changed between two X-rays of the same person.
+"""What changed between an earlier X-ray and the current one, of the same person.
 
 1. Bring both films to the same size and the same brightness range.
-2. Align the second film onto the first (OpenCV ECC, affine: shift, rotation, scale, shear).
-3. Subtract: where did the image get darker (more air, clearer) or whiter (denser)?
-4. Return the changed areas as SVG paths in the first film's frame, which is also the frame of
-   its F13 redraw. The page clips them to the shapes F13 named "lung".
+2. Align the earlier film onto the current one (OpenCV ECC, affine: shift, rotation, scale, shear).
+3. Subtract: where did the image get darker (more air, clearer) or whiter (denser) since then?
+4. Return the changed areas as SVG paths in the current film's frame, which is also the frame of
+   its F13 redraw. The page clips them to the shapes F13 named "lung" and measures them per lung.
 
 This measures brightness, not disease. Exposure, breathing and position also change brightness.
 """
@@ -60,19 +60,22 @@ def _paths(mask: np.ndarray, min_area: float) -> str:
     return " ".join(out)
 
 
-def compare(first: bytes, second: bytes, threshold: float = 14.0) -> dict:
-    a = _load(first)
+def compare(current: bytes, earlier: bytes, threshold: float = 18.0) -> dict:
+    a = _load(current)
     h, w = a.shape
-    b = _normalize(_load(second, (w, h)), a)
+    b = _normalize(_load(earlier, (w, h)), a)
     b, corr = _align(b, a)
-    delta = cv2.GaussianBlur(b - a, (0, 0), 6)  # > 0: whiter (denser) in the second film
+    delta = cv2.GaussianBlur(a - b, (0, 0), 6)  # > 0: whiter (denser) now than before
 
-    min_area = 0.0015 * w * h
+    # Changed regions, not specks: close the gaps that ribs leave, then drop what is small.
+    close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
+    opening = np.ones((7, 7), np.uint8)
+    min_area = 0.002 * w * h
     layers = []
     for direction, sign in (("clearer", -1), ("denser", 1)):
         for level in (1, 2, 3):
-            mask = (sign * delta) > threshold * level
-            mask = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+            mask = ((sign * delta) > threshold * level).astype(np.uint8)
+            mask = cv2.morphologyEx(cv2.morphologyEx(mask, cv2.MORPH_CLOSE, close), cv2.MORPH_OPEN, opening)
             d = _paths(mask, min_area / level)
             if d:
                 layers.append({"direction": direction, "level": level, "d": d})

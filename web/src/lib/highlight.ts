@@ -12,11 +12,30 @@ function boxes(root: Element, selector: string) {
   return [...root.querySelectorAll<SVGGraphicsElement>(selector)].map((el) => ({ el, box: el.getBBox() }))
 }
 
+/**
+ * The lung shapes of a redraw. F13 draws lung tissue as dark grey shapes between the ribs, but does not always name
+ * them "lung" (on some X-rays most are named "rib"). So: anything named lung, plus any dark grey shape that is not
+ * a backdrop. Bones are drawn light, so they never match.
+ */
+export function lungParts(root: Element): SVGGraphicsElement[] {
+  const svg = root.querySelector('svg')
+  const vb = svg?.viewBox.baseVal
+  const max = vb && vb.width ? vb.width * vb.height * 0.3 : Infinity
+  return [...root.querySelectorAll<SVGGraphicsElement>('[data-part]')].filter((el) => {
+    if (el.getAttribute('data-part') === 'lung') return true
+    const rgb = el.querySelector('path')?.getAttribute('fill')?.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i)
+    if (!rgb) return false
+    const [r, g, b] = rgb.slice(1).map((h) => parseInt(h, 16))
+    const box = el.getBBox()
+    return Math.max(r, g, b) < 150 && Math.max(r, g, b) > 40 && Math.max(r, g, b) - Math.min(r, g, b) < 24 && box.width * box.height < max
+  })
+}
+
 /** On the patient's own redraw: mark the lung shapes on the finding's side and height.
  *  Patient right is image left on a frontal film. The area is approximate: one third of that lung. */
 export function markRedraw(root: Element, findings: Finding[]) {
-  const lungs = boxes(root, '[data-part="lung"]')
-  lungs.forEach(({ el }) => el.classList.remove('is-finding'))
+  const lungs = lungParts(root).map((el) => ({ el, box: el.getBBox() }))
+  root.querySelectorAll('.is-finding').forEach((el) => el.classList.remove('is-finding'))
   if (!lungs.length) return
   const minX = Math.min(...lungs.map((l) => l.box.x))
   const maxX = Math.max(...lungs.map((l) => l.box.x + l.box.width))

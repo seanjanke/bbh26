@@ -60,16 +60,16 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  async function compareWith(second: Blob | undefined) {
-    if (!current || !second) return
+  async function compareWith(earlier: Blob | undefined) {
+    if (!current || !earlier) return
     setComparing(true); setCompareError(null)
-    try { setComparison(await compare(current.image, second)) }
+    try { setComparison(await compare(current.image, earlier)) }
     catch (e) { setCompareError((e as Error).message) }
     finally { setComparing(false) }
   }
 
   async function compareExample() {
-    compareWith(await fetch('/example/followup.png').then((r) => r.blob()))
+    compareWith(await fetch('/example/earlier.png').then((r) => r.blob()))
   }
 
   async function example() {
@@ -121,9 +121,9 @@ export default function App() {
               {drawing && !comparison && (
                 <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-line bg-card p-5">
                   <div>
-                    <div className="font-semibold">{current.example ? 'See how it changed after treatment' : 'Have an earlier or later X-ray?'}</div>
+                    <div className="font-semibold">{current.example ? 'See what changed since the last X-ray' : 'Have an earlier X-ray?'}</div>
                     <p className="mt-1 text-sm text-muted">
-                      {compareError ?? (current.example ? 'Compare with the same chest, X-rayed again after antibiotics.' : 'Compare the two and see what changed in your lungs.')}
+                      {compareError ?? (current.example ? 'Compare with the same chest, X-rayed before the illness.' : 'Add it and see what changed in your lungs since then.')}
                     </p>
                   </div>
                   <button
@@ -132,7 +132,7 @@ export default function App() {
                     onClick={() => (current.example ? compareExample() : secondInput.current?.click())}
                     className="h-10 shrink-0 rounded-full bg-ink px-5 text-sm font-medium text-paper disabled:opacity-40"
                   >
-                    {comparing ? 'Comparing…' : current.example ? 'Show changes' : 'Add X-ray'}
+                    {comparing ? 'Comparing…' : current.example ? 'Show changes' : 'Add earlier X-ray'}
                   </button>
                   <input ref={secondInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => compareWith(e.target.files?.[0])} />
                 </div>
